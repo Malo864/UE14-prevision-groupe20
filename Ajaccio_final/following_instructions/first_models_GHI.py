@@ -1,3 +1,7 @@
+#Prédiction avec persistance, ciel clair, smart persistance, et AR(p) et création de tableaux et figures associés.
+
+
+
 import pandas as pd
 import numpy as np
 import matplotlib
