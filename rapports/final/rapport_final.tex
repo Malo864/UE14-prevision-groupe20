@@ -1,0 +1,604 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{fullpage}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{textcomp}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-}
+\sloppy
+
+\begin{document}
+
+\title{Prévoir le soleil pour l'EMS d'un smart district\\[0.5em]\large Prévision à 1~heure de l'irradiance globale horizontale à Ajaccio}
+\author{Groupe 20 : Bahr Chahine, Dylan Gueddoudj, Alfred Marchon,\\ Tarik Mesbahi, Tom Vicq, Malo Belhomme\\[1em]
+Mines Paris -- PSL, UE14, encadrant : Cyril Voyant}
+\date{Décembre 2026}
+\maketitle
+
+\tableofcontents
+\vspace{5cm}
+\begin{abstract}
+Le district nous demande s'il doit produire lui-même la prévision du rayonnement solaire à 1~heure dont son système de gestion de l'énergie (EMS) a besoin, la confier à un prestataire ou s'abonner à un service de prévision numérique du temps (NWP). Nous recommandons de la produire \emph{en interne} (option~A). Le district commence avec la smart persistence (SP), une méthode qui ne demande aucun apprentissage. Il passe ensuite à un petit réseau de neurones (ELM) si un pilote de six mois confirme son avantage sur les mesures en temps réel.
+
+Sur l'année de test 2007, aux heures de jour, l'erreur quadratique normalisée (nRMSE) est de 19,6\% pour l'ELM, 21,3\% pour la SP et 35,2\% pour la persistance simple. Le gain de l'ELM sur la SP est faible (1,7 point), mais on le retrouve tous les mois. Pour une installation supposée de 500 kWc (kilowatts-crête), l'erreur quadratique passe de 33,4 à 30,8 kW. Le modèle est léger : 101 paramètres appris en moins d'une seconde sur un ordinateur ordinaire.
+
+Sur 5~ans, l'option~A coûte 29 à 81 k\texteuro{} selon les hypothèses, dont 87 à 91\% de temps d'ingénieur. Elle est moins chère qu'un prestataire (33 à 112 k\texteuro) à chaque borne. Un service NWP seul coûterait moins (12 à 56 k\texteuro), mais nous n'avons pas pu mesurer sa précision à 1~h, et la littérature le place derrière la persistance à cet horizon. Les données ouvertes de Météo-France pourront en revanche servir à un pilote de prévision du lendemain, une fois la chaîne en service.
+
+Les chiffres ci-dessus devront être confirmés après la correction du ciel clair : ajusté sur toutes les heures, il est trop bas de 15 à 25\% aux heures de pointe (section~\ref{cs}). Par ailleurs, avec des mesures horaires, la prévision arrive au début de l'heure visée, et non avant.
+\end{abstract}
+
+\begin{center}
+Chiffres clés (test 2007, heures de jour, hauteur solaire $\geq 3^\circ$)\\[2mm]
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+ & Persistance & Smart persistence & AR(2) & ELM optimisé\\
+\hline
+nRMSE (\%) & 35,2 & 21,3 & 20,5 & 19,6\\
+\hline
+Score de compétence $SS$ & $-0{,}65$ & 0 & 0,04 & 0,08\\
+\hline
+Erreur quadratique pour 500 kWc (kW) & 55,2 & 33,4 & 32,2 & 30,8\\
+\hline
+nMBE (\%) & $-1{,}42$ & 0,06 & $-0{,}88$ & $-0{,}42$\\
+\hline
+\end{tabular}
+\end{center}
+
+\newpage
+\section{Contexte et besoin}
+\label{contexte}
+
+Le smart district d'Ajaccio réunit des bâtiments, du photovoltaïque en toiture, des batteries et des bornes de recharge. Son EMS décide chaque heure de l'usage de la production solaire, du stockage et des charges pilotables. Pour bien décider, il doit savoir combien les panneaux produiront dans l'heure qui vient, donc quel rayonnement ils recevront. Une erreur de prévision se traduit par de l'énergie mal utilisée : batteries sollicitées pour rien, achats au réseau évitables, production écrêtée.
+
+Le besoin est une prévision du rayonnement global horizontal (GHI) de l'heure suivante, renouvelée chaque heure. Le service doit rester disponible : si le modèle ou la mesure fait défaut, l'EMS reçoit une prévision de secours plutôt que rien. Il doit aussi rester frugal, c'est-à-dire demander peu de calcul et une maintenance à la portée d'une petite équipe.
+
+Le calendrier de livraison mérite une précision. Les mesures fournies sont des moyennes horaires : celle de l'heure qui s'achève n'est connue qu'à sa fin, au moment même où commence l'heure visée. Avec ces données, la prévision arrive donc au début de l'heure qu'elle concerne. Pour la livrer plus tôt, il faudrait des mesures infra-horaires (par exemple une moyenne arrêtée à hh:55) et réévaluer le modèle sur ces mesures.
+
+Nous exprimons l'erreur en W/m$^2$, puis en puissance. Pour ce passage, nous supposons une installation de 500 kWc, un rendement global de 0,8 et des modules posés à plat ; une erreur de 1 W/m$^2$ vaut alors 0,4 kW. Ces hypothèses sont les nôtres : le district n'a pas communiqué sa puissance installée, et 500 kWc est un ordre de grandeur plausible pour quelques bâtiments tertiaires. Avec le GHI moyen de jour mesuré en 2007 (392 W/m$^2$), un point de nRMSE correspond à environ 1,6 kW.
+
+Les données sont les onze années de GHI horaire mesurées sur le site et fournies par le client (1998--2008). Nous ne savons pas si cette station fournit une mesure en temps réel exploitable par l'EMS. Nous supposons que non, et chiffrons l'achat d'un capteur ; si elle existe, ce poste disparaît (4 à 7 k\texteuro{} sur 5~ans). C'est la première question à confirmer avec le client.
+
+\section{Données et méthode}
+
+\subsection{Données et protocole}
+
+Chaque valeur du fichier est un cumul horaire en J/cm$^2$, que nous convertissons en Wh/m$^2$ (division par 0,36). Ce cumul horaire est aussi la moyenne de l'heure en W/m$^2$, l'unité utilisée dans la suite. La série compte 96\,360 heures, soit 11 années de 8\,760 heures, sans les 29~février. Le découpage suit l'ordre chronologique : apprentissage sur 1998--2005, validation sur 2006, test sur 2007 ; l'année 2008 n'est pas utilisée. Tous les réglages sont faits sur la validation, et chaque modèle retenu n'est mesuré qu'une fois sur le test.
+
+Deux règles valent pour toutes les prévisions : la valeur est nulle quand la hauteur du Soleil est inférieure à 3$^\circ$, et elle n'est jamais négative. Les erreurs sont calculées sur les heures de jour (hauteur $\geq 3^\circ$), puis sur toutes les heures. Nous utilisons le biais normalisé (nMBE), l'erreur absolue moyenne (nMAE) et l'erreur quadratique (nRMSE), toutes trois en pourcentage du GHI moyen mesuré, ainsi que le coefficient $R^2$. Deux indicateurs comparent un modèle à une référence : NICE$_\Sigma$ rapporte ses erreurs à celles de la persistance (moins de 1 : meilleur que la persistance), et le score de compétence $SS = 1-\mathrm{RMSE}/\mathrm{RMSE}_{\mathrm{SP}}$ le compare à la smart persistence (plus de 0 : meilleur que la SP). Tout biais supérieur à 1 \% en valeur absolue est signalé et expliqué.
+
+Nous avons vérifié que la mesure et le ciel clair sont bien alignés dans le temps. Sur les jours les plus ensoleillés, leur écart quadratique est minimal sans décalage : 74 W/m$^2$, contre 119 et 130 W/m$^2$ avec une heure de décalage dans un sens ou dans l'autre (annexe~B). Un décalage plus fin, d'une demi-heure, n'a pas encore été testé.
+
+\subsection{Ciel clair}
+\label{cs}
+
+Le ciel clair est le rayonnement que l'on mesurerait en l'absence de nuages. Nous le calculons avec le modèle de Solis simplifié \cite{ineichen}, pour trois types d'atmosphère. Avec les paramètres de départ (eau précipitable $w=0{,}5$ cm, épaisseur optique des aérosols $\mathrm{AOD}=0{,}15$), la nMAE sur 2005 dépasse 46\% dans les trois cas (tableau~\ref{zones}), bien au-delà du seuil de 30\% au-dessus duquel l'écart est jugé important. Ce niveau est attendu : un ciel clair ne voit pas les nuages, et son écart à la mesure de toutes les heures est donc grand par nature. Les trois zones sont presque équivalentes ; la zone maritime, cohérente avec un site côtier, est très légèrement la meilleure.
+
+\begin{table}[h]
+\centering
+\caption{Ciel clair de Solis sur 2005 : nMAE par zone ($w=0{,}5$ cm, $\mathrm{AOD}=0{,}15$), puis après ajustement en zone maritime.}
+\label{zones}
+\begin{tabular}{|l|r|r|r|}
+\hline
+Réglage & $w$ (cm) & AOD & nMAE (\%)\\
+\hline
+Zone 1, rurale & 0,5 & 0,15 & 46,22\\
+Zone 2, maritime & 0,5 & 0,15 & 46,16\\
+Zone 3, troposphérique & 0,5 & 0,15 & 46,41\\
+\hline
+Zone 2, $w$ puis AOD & 10,00 & 0,45 & 37,59\\
+Zone 2, AOD puis $w$ & 0,07 & 0,74 & 36,72\\
+Zone 2, ajustement conjoint (retenu) & 0,08 & 0,75 & 36,72\\
+\hline
+\end{tabular}
+\end{table}
+
+Nous avons ensuite ajusté $w$ et l'AOD en minimisant la nMAE sur 2005. L'ordre d'ajustement change le résultat. En réglant $w$ d'abord, on aboutit à $w=10$ cm, la borne de la recherche. En réglant l'AOD d'abord, on aboutit à $w=0{,}07$ cm. Un ajustement conjoint, lancé depuis sept points de départ, retombe toujours sur l'un de ces deux couples. Les deux paramètres se compensent, et les données ne permettent pas de les estimer séparément. Nous retenons le meilleur couple, $w=0{,}08$ cm et $\mathrm{AOD}=0{,}75$.
+
+Ce ciel clair ajusté n'est pas un vrai ciel clair. La nMAE porte sur toutes les heures, nuages compris, si bien que l'ajustement tire la courbe vers un ciel moyen. Par temps dégagé, la mesure le dépasse donc nettement : environ 1\,000 W/m$^2$ contre 840 à midi en été, environ 650 contre 490 en février (figure~\ref{figcs}). Un vrai ciel clair devrait au contraire majorer presque toutes les mesures. L'écart au ciel clair que nous modélisons ne traduit donc pas seulement l'effet des nuages, et la prévision « ciel clair seul » se comporte comme une moyenne climatologique (biais de $-7{,}1\,\%$). Pour corriger ce défaut, il faut ajuster le modèle sur les seules heures dégagées, ou utiliser un ciel clair de référence comme CAMS McClear ; cette correction est en cours. En attendant, la section~\ref{sens} vérifie que le classement des modèles ne dépend pas du ciel clair utilisé.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{../../Resultats/final/figures/ciel_clair_vs_mesure_2007.png}
+\caption{Mesure et ciel clair ajusté (zone maritime, $w=0{,}08$ cm, $\mathrm{AOD}=0{,}75$) sur trois jours de 2007. Aux heures de pointe des jours dégagés, la mesure dépasse le ciel clair de 15 à 25\% : l'ajustement sur toutes les heures sous-estime le ciel clair.}
+\label{figcs}
+\end{figure}
+
+On définit l'écart au ciel clair $\mathrm{CSI}=\mathrm{GHI}-\mathrm{GHI}_{\mathrm{cs}}$. Sa moyenne sur l'apprentissage n'est pas nulle. Nous la retirons, car le modèle autorégressif n'a pas de terme constant et suppose une série de moyenne nulle. Les modèles prévoient ce CSI centré pour l'heure suivante ; on y ajoute ensuite la moyenne et le ciel clair de l'heure visée pour retrouver le GHI.
+
+\subsection{Modèles et références}
+
+Nous comparons trois prévisions de référence à deux modèles. La persistance simple reprend le GHI de l'heure précédente. Le ciel clair seul ignore la mesure. La smart persistence reprend le CSI de l'heure précédente, et non le GHI : c'est la référence à battre. Le modèle autorégressif AR$(p)$ prévoit le CSI à partir de ses $p$ dernières valeurs ; nous retenons $p=2$, au-delà duquel l'erreur de validation ne baisse plus (figure~\ref{figval}a). Enfin, l'ELM (extreme learning machine \cite{huang}) est un réseau à une couche cachée dont les poids d'entrée sont tirés au hasard puis figés. Seuls les poids de sortie sont appris : par pseudo-inverse dans la version de base, par régression ridge dans la version optimisée. Ses entrées sont les deux derniers CSI, normalisés.
+
+\section{Résultats des modèles de base}
+
+\subsection{Prévisions à 1 h}
+
+Le tableau~\ref{tab1} donne les résultats sur 2007. La persistance simple (35,2\% de nRMSE) suit mal le cycle de la journée : elle a une heure de retard sur la montée du matin et la baisse du soir. Le ciel clair seul ne fait pas mieux. La smart persistence supprime l'essentiel de cette erreur ($\mathrm{nRMSE}=21{,}3\,\%$ ; $R^2=0{,}909$). L'AR(2) descend à 20,5\% avec 2 paramètres, et l'ELM de base (50 neurones, sans régularisation) à 19,7\%.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Test 2007 : métriques des modèles de base. Heures de jour ($h\geq 3^\circ$) puis toutes les heures.}
+\label{tab1}
+\begin{tabular}{|l|l|r|r|r|r|r|r|}
+\hline
+Période & Modèle & nMBE (\%) & nMAE (\%) & nRMSE (\%) & $R^2$ & NICE$_\Sigma$ & $SS$\\
+\hline
+Jour & Persistance & $-1{,}42$ & 29,0 & 35,2 & 0,751 & 1,000 & $-0{,}652$\\
+Jour & Ciel clair seul & $-7{,}15$ & 27,6 & 35,3 & 0,750 & 1,011 & $-0{,}655$\\
+Jour & Smart persistence & 0,06 & 13,2 & 21,3 & 0,909 & 0,602 & 0\\
+Jour & AR(2) & $-0{,}88$ & 13,5 & 20,5 & 0,916 & 0,585 & 0,038\\
+Jour & ELM de base (L = 50) & $-0{,}44$ & 12,5 & 19,7 & 0,922 & 0,561 & 0,074\\
+\hline
+Toutes & Persistance & $-1{,}83$ & 29,3 & 51,1 & 0,878 & 1,000 & $-0{,}649$\\
+Toutes & Ciel clair seul & $-7{,}53$ & 27,9 & 51,2 & 0,878 & 1,012 & $-0{,}652$\\
+Toutes & Smart persistence & $-0{,}36$ & 13,6 & 31,0 & 0,955 & 0,605 & 0\\
+Toutes & AR(2) & $-1{,}29$ & 13,8 & 29,8 & 0,959 & 0,588 & 0,038\\
+Toutes & ELM de base (L = 50) & $-0{,}85$ & 12,9 & 28,7 & 0,962 & 0,564 & 0,073\\
+\hline
+\end{tabular}
+\end{table}
+
+Trois modèles ont un biais supérieur à 1\% en valeur absolue. Pour la persistance ($-1{,}4\,\%$ de jour), l'explication probable est son heure de retard : elle sous-estime pendant la montée du matin, surestime pendant la baisse du soir, et les deux effets ne se compensent pas exactement. Nous ne l'avons pas encore vérifié heure par heure. Pour le ciel clair seul ($-7{,}1\,\%$), le biais vient de l'ajustement trop bas décrit en section~\ref{cs}. Pour l'AR(2) sur toutes les heures ($-1{,}3\,\%$), une piste est le centrage : la moyenne retirée est calculée sur toutes les heures, nuit comprise, alors que les erreurs sont surtout commises de jour. Un centrage sur les seules heures de jour permettra de trancher.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\linewidth]{../../Resultats/final/figures/profils_2007_ete.png}\\
+\includegraphics[width=0.86\linewidth]{../../Resultats/final/figures/profils_2007_hiver.png}
+\caption{Prévisions à 1 h sur trois jours de 2007, en été (haut, début juin) puis en hiver (bas, fin février) : smart persistence, AR(2) et ELM optimisé ($L=100$, $\lambda=0{,}1$) contre la mesure.}
+\label{profils}
+\end{figure}
+
+Sur la figure~\ref{profils}, les trois modèles suivent la mesure les jours dégagés (le troisième jour d'été, les deux derniers jours d'hiver). Ils se trompent surtout au passage des nuages, qu'ils suivent avec une heure de retard. L'AR(2) et l'ELM restent très proches de la SP : comme elle, ils ne font que prolonger l'état du ciel observé, sans pouvoir anticiper l'arrivée d'un nuage, ce qui borne le gain possible.
+
+\subsection{Frugalité}
+
+L'AR(2) apprend 2 paramètres. L'ELM de base apprend 51 poids de sortie ; ses 150 poids et biais d'entrée ($2\times 50 + 50$) sont tirés au hasard puis figés. Sur un ordinateur personnel, l'apprentissage prend 0,003 s pour l'AR(2) et 0,155 s pour l'ELM de base, et la prévision des 96\,360 heures 0,032 s. Ces temps viennent d'un seul essai et ne donnent qu'un ordre de grandeur : dans tous les cas, la prévision d'une heure prend moins d'une milliseconde.
+
+\section{Évolutions testées}
+
+Nous avons testé cinq évolutions, notées E1 à E5. Pour chacune, nous partons d'une hypothèse, choisissons les réglages sur 2006 et mesurons l'erreur une seule fois sur 2007 (tableau~\ref{evol}).
+
+\textbf{E1, réglage de l'ELM (retenue).} \\
+Hypothèse: un réseau plus grand, régularisé et bien initialisé devrait capter davantage de non-linéarités sans sur-apprendre. Nous avons parcouru une grille de 7 tailles (5 à 500 neurones) et de 9 valeurs de la régularisation $\lambda$ ($10^{-6}$ à 100), avec 3 initialisations par case, soit 189 apprentissages. Nous retenons la plus petite taille dont l'erreur de validation reste à moins de 0,5\% de la meilleure : $L=100$ (19,66\%, contre 19,61\% pour $L=200$ ; figure~\ref{figval}b). À cette taille, $\lambda$ compte très peu : l'erreur de validation vaut 19,69\% pour $\lambda=10^{-6}$ et 19,66\% pour $\lambda=0{,}1$. Cet écart de 0,03 point est du même ordre que la dispersion due au tirage des poids. Nous avons ensuite comparé 50 initialisations (moyenne 19,64\%, écart-type 0,03, meilleure 19,59\% ; figure~\ref{figval}c) et gardé la meilleure. L'ensemble de ces réglages représente environ 240 apprentissages de quelques dixièmes de seconde chacun. Sur le test, cet ELM atteint 19,61\%, soit $SS=0{,}080$.
+
+\textbf{E2, différenciation.}  \\
+Hypothèse: prévoir la variation du CSI d'une heure à l'autre pourrait mieux suivre les changements rapides de nébulosité. Le résultat (20,49\%) rejoint celui de l'AR, sans gain sur l'ELM de base.
+
+\textbf{E3, heure et saison en entrée.}  \\
+Hypothèse: connaître l'heure et le jour de l'année, sous forme de sinus et de cosinus, aiderait le modèle à corriger les erreurs systématiques du ciel clair. C'est la meilleure évolution en validation (19,43\%) comme en test (19,50\%). Son avantage sur E1 n'est toutefois que de 0,1 point, et il disparaît avec un autre ciel clair (section~\ref{sens}). Ces variables servent peut-être surtout à compenser les défauts de notre ciel clair. Nous ne retenons pas E3 tant que celui-ci n'est pas corrigé ; la comparaison entre ciels clairs, faite pour l'instant sur le test, sera alors refaite sur la validation.
+
+\textbf{E4, GHI brut sans ciel clair.}  \\
+Hypothèse: retirer le ciel clair simplifierait la chaîne ; l'essai mesure ce qu'il apporte. Sans ciel clair, l'AR monte à 26,84\% et l'ELM à 23,77\%, tous deux moins bons que la SP. Avec ces entrées, c'est le ciel clair qui fournit le cycle journalier et saisonnier. Nous n'avons pas encore testé un ELM sur le GHI brut avec l'heure et la saison en entrée, qui pourrait apprendre ce cycle sans ciel clair. L'AR sans ciel clair a aussi un biais de $-3{,}5\,\%$, que nous n'avons pas analysé.
+
+\textbf{E5, fenêtre glissante.}  \\
+Hypothèse: un modèle réappris en continu suivrait l'évolution du climat ou du capteur. Nous réapprenons l'AR(2) chaque heure sur une fenêtre glissante, par une mise à jour en ligne (régularisation de $10^{-3}$, inspirée de l'OS-ELM \cite{liang}), pour cinq tailles de fenêtre. En validation, elles donnent toutes à peu près la même erreur : 20,39\% (1~mois), 20,29\% (3~mois), 20,28\% (6~mois), 20,25\% (1~an) et 20,26\% (2~ans). Avec la fenêtre d'un an, le test donne 20,49\%, contre 20,50\% pour l'AR appris une seule fois. Une mise à jour prend environ 0,01 ms. Sur nos données, le réapprentissage continu n'apporte rien ; son intérêt face à une dérive de capteur reste à démontrer par simulation.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Évolutions, heures de jour : nRMSE de validation (2006) et de test (2007), autres métriques sur le test. Le temps est celui de l'apprentissage, sauf pour E5 (réapprentissages de toute l'année de test).}
+\label{evol}
+\begin{tabular}{|l|l|r|r|r|r|r|r|r|l|}
+\hline
+ & Modèle & Valid. (\%) & Test (\%) & NICE$_\Sigma$ & nMBE (\%) & $SS$ & Param. & Temps (s) & Retenue\\
+\hline
+E1 & ELM $L=100$, $\lambda=0{,}1$ & 19,59 & 19,61 & 0,556 & $-0{,}42$ & 0,080 & 101 & 0,071 & oui\\
+E2 & ELM différencié & 20,69 & 20,49 & 0,575 & 0,34 & 0,039 & 101 & 0,068 & non\\
+E3 & ELM + heure, saison & 19,43 & 19,50 & 0,551 & 0,06 & 0,085 & 101 & 0,074 & à revoir\\
+E4 & AR(2) sans ciel clair & 26,30 & 26,84 & 0,766 & $-3{,}50$ & $-0{,}260$ & 2 & 0,001 & non\\
+E4 & ELM sans ciel clair & 24,05 & 23,77 & 0,671 & $-0{,}94$ & $-0{,}115$ & 101 & 0,071 & non\\
+E5 & AR(2), fenêtre 1 an & 20,25 & 20,49 & 0,585 & $-0{,}98$ & 0,039 & 2 & 0,083 & non\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[b]{0.34\linewidth}\centering
+\includegraphics[width=\linewidth]{../../Resultats/final/figures/choix_p_AR_validation2006.png}\\(a)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.34\linewidth}\centering
+\includegraphics[width=\linewidth]{../../Resultats/final/figures/ELM_grille_L.png}\\(b)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.26\linewidth}\centering
+\includegraphics[width=\linewidth]{../../Resultats/final/figures/ELM_50_initialisations.png}\\(c)
+\end{minipage}
+\caption{Réglages sur la validation 2006 (nRMSE, heures de jour). (a)~AR selon l'ordre $p$ ; $p=2$ est entouré, et au-delà le gain est inférieur à 0,02 point. (b)~ELM selon le nombre de neurones $L$, au meilleur $\lambda$ de chaque taille ; $L=100$ est entouré. (c)~ELM pour 50 initialisations aléatoires ($L=100$, $\lambda=0{,}1$) : trait noir = médiane, cercle = meilleure initialisation. Les axes sont resserrés : toute la plage de (c) tient en 0,1 point.}
+\label{figval}
+\end{figure}
+
+\subsection{Sensibilité au ciel clair}
+\label{sens}
+
+Pour vérifier que nos conclusions ne tiennent pas à notre ciel clair, nous avons refait les calculs avec un second jeu de paramètres, physiquement plus plausible (zone rurale, $w=3{,}79$ cm, $\mathrm{AOD}=0{,}16$). Avec ce jeu, le ciel clair seul surestime la mesure de 16,1\%, comme on l'attend d'un vrai ciel clair. Le classement des modèles est inchangé : les ELM (19,8 à 20,5\%) restent devant l'AR (20,7\%) et la SP (21,4\%). L'ELM avec l'heure et la saison (E3) perd en revanche sa première place (20,45\%, contre 19,83\% pour l'ELM de base). Avec les deux ciels clairs testés, l'ELM gagne 1,5 à 1,7 point de nRMSE sur la SP (annexe~E).
+
+\subsection{Erreurs au fil de l'année}
+\label{mois}
+
+La figure~\ref{figmens} donne l'erreur mois par mois (valeurs en annexe~C). L'ELM fait mieux que la SP tous les mois, avec un écart qui va de 0,8 point en juillet à 3,5 points en février. L'erreur relative est bien plus forte en hiver (27 à 31\% de novembre à mars) qu'en été (9 à 18\% de juin à août). Une partie de cet écart vient du dénominateur, puisque le GHI moyen d'hiver est plus faible. Il reste à calculer l'erreur en W/m$^2$ et l'erreur par type de journée (claire, variable, couverte) pour indiquer à l'exploitant quand se méfier de la prévision.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\linewidth]{../../Resultats/final/figures/erreur_mensuelle_2007.png}
+\caption{nRMSE mensuel du test 2007 (heures de jour), normalisé par le GHI moyen mesuré du mois.}
+\label{figmens}
+\end{figure}
+
+\section{Mise en œuvre opérationnelle}
+\label{mep}
+
+\subsection{Chaîne de prévision}
+
+La figure~\ref{chaine} résume la chaîne proposée. Un pyranomètre sur le site mesure le GHI. Chaque valeur est contrôlée (plage physique, cohérence avec le ciel clair), puis le modèle prévoit le GHI de l'heure suivante et le convertit en puissance photovoltaïque pour l'EMS. Le calcul est instantané, mais la prévision ne peut partir qu'une fois connue la moyenne de l'heure écoulée, c'est-à-dire au début de l'heure visée (section~\ref{contexte}).
+
+Le repli dépend de ce qui manque. Si l'ELM est indisponible ou moins bon que prévu, la chaîne passe sur la SP, qui n'a besoin que de la dernière mesure. Si c'est la mesure qui manque ou qui est invalide, la SP ne peut plus servir, puisqu'elle en dépend. La chaîne passe alors sur le ciel clair seul (nRMSE de 35,3\% avec notre ajustement), ou sur la prévision AROME si le pilote du lendemain est en place. Un ciel clair corrigé par un indice de clarté moyen, calculé par mois et par heure sur l'historique, ferait sans doute un meilleur repli ; il reste à tester.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Besoins de l'EMS et valeurs obtenues (test 2007, heures de jour).}
+\label{besoins}
+\begin{tabularx}{\linewidth}{|p{3.6cm}|X|X|}
+\hline
+Besoin & Valeur mesurée & Moyen\\
+\hline
+Horizon et délai & 1 h ; prévision disponible au début de l'heure visée & Mesures infra-horaires pour livrer plus tôt\\
+\hline
+Précision en W/m$^2$ & 76,9 (ELM) ; 83,6 (SP) ; 138,3 (ciel clair seul) & ELM $L=100$, $\lambda=0{,}1$\\
+\hline
+Précision en puissance, 500 kWc & 30,8 kW (ELM) ; 33,4 kW (SP) ; 55,2 kW (persistance) & Hypothèses : rendement 0,8, plan horizontal\\
+\hline
+Repli & SP si le modèle manque (21,3\%) ; ciel clair seul si la mesure manque (35,3\%) & Bascule automatique selon le suivi\\
+\hline
+Frugalité & 101 paramètres appris, 0,07 s d'apprentissage & Un poste ordinaire suffit\\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\node[draw, minimum width=2.7cm, minimum height=1.0cm, text width=2.5cm, align=center] (a) at (0,0) {Pyranomètre sur site};
+\node[draw, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (b) at (3.2,0) {Acquisition et contrôle qualité};
+\node[draw, thick, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (c) at (6.4,0) {Ciel clair + ELM : prévision du GHI de l'heure suivante};
+\node[draw, minimum width=2.7cm, minimum height=1.0cm, text width=2.5cm, align=center] (d) at (9.6,0) {GHI prévu, puissance PV};
+\node[draw, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (e) at (12.8,0) {EMS du district};
+\node[draw, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (f) at (0,-2.4) {Nettoyage ; étalonnage tous les 2 ans};
+\node[draw, minimum width=2.7cm, minimum height=1.0cm, text width=2.5cm, align=center] (h) at (3.2,-2.4) {Suivi : mesure contre prévision (nRMSE, nMBE)};
+\node[draw, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (i) at (6.4,-2.4) {Réapprentissage annuel ou sur alerte};
+\node[draw, minimum width=2.7cm, minimum height=1.0cm, text width=2.5cm, align=center] (g) at (9.6,-2.4) {Repli : SP, ou ciel clair si mesure absente};
+\node[draw, minimum width=2.7cm, minimum height=1cm, text width=2.5cm, align=center] (j) at (12.8,-2.4) {Prévision J+1 : AROME (pilote)};
+\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e);
+\draw[->, dotted, thick] (f)--(a);
+\draw[->, dotted, thick] (b)--(h);
+\draw[->, dotted, thick] (d.south) -- ++(0,-0.55) -| ([xshift=4mm]h.north);
+\draw[->, dotted, thick] (h)--(i);
+\draw[->, dotted, thick] (i)--(c);
+\draw[->, dashed] (g)--(d);
+\draw[->, dashed] (j)--(e);
+\end{tikzpicture}
+\caption{Chaîne opérationnelle proposée (option~A). Trait plein : flux de données ; pointillés : suivi et maintenance ; tirets : repli et complément. Le repli alimente directement la sortie, sans passer par l'ELM.}
+\label{chaine}
+\end{figure}
+
+\subsection{Les trois options}
+
+{\bf Option A, en interne.} \\Le district installe un pyranomètre, héberge le calcul et assure la maintenance. Un capteur de classe~B selon la norme ISO~9060:2018 \cite{iso9060} suffit pour la prévision : cette classe correspond à l'ancienne « première classe », que le guide de l'Organisation météorologique mondiale juge adaptée à l'exploitation des réseaux de mesure \cite{wmo8}. Un capteur de classe~A a une incertitude d'étalonnage de 1,2 à 1,8 \% \cite{hukseflux-sr20,hukseflux-sr200}, faible devant une erreur de prévision de 20 \% ; il ne se justifie que si le même capteur sert aussi à la facturation ou à un suivi contractuel de performance. Le capteur doit être nettoyé régulièrement et étalonné au moins tous les deux ans \cite{hukseflux-sr30}. Côté compétences, il faut un ingénieur data capable de mettre un script Python en production, de suivre les erreurs et de réapprendre le modèle chaque année.
+
+{\bf Option B, prestataire.}\\ Un prestataire fournit tout le service (capteur, modèle, supervision) selon un cahier des charges. Celui-ci doit imposer une prévision livrée à l'heure, avec un taux de disponibilité chiffré ; un nRMSE de jour au plus égal à celui de la SP (21,3 \%) sur une recette de trois mois ; la réversibilité (code et modèle livrés, formats ouverts) et la propriété des données ; un suivi mensuel du nRMSE et du nMBE. Le district gagne du temps, mais il confie à un tiers un service dont dépend chaque décision de l'EMS, et paie un coût récurrent. Faute de tarif public, notre chiffrage de B reprend le taux journalier de l'option~A et des prix d'abonnement de données ; il faudrait le confirmer par au moins deux devis.
+
+{\bf Option C, service de prévision numérique du temps.} \\Les modèles AROME et ARPEGE de Météo-France sont en données ouvertes depuis 2024 \cite{mf-open} ; AROME a une maille de 1,3 km et prévoit jusqu'à 36 à 42 h \cite{mf-arome}. Les services commerciaux, comme Open-Meteo ou meteoblue, coûtent de 29 à 400 \texteuro{} par mois \cite{openmeteo,meteoblue}. Pour l'heure suivante, la littérature juge ces prévisions moins précises que les méthodes fondées sur la mesure : les modèles météo sont peu adaptés aux horizons inférieurs ou égaux à l'heure \cite{nrel}, et à 1~h la prévision du Centre européen (CEPMMT) fait moins bien qu'une persistance simple \cite{arxiv-ecmwf}. Nous n'avons pas pu tester cette option, faute de prévisions météo archivées dans nos données. Il reste aussi à vérifier que le rayonnement au sol figure parmi les champs AROME diffusés en données ouvertes, et avec quel délai.
+
+{\bf Prévision du lendemain.} \\Le client n'a demandé que l'heure suivante. Si l'EMS doit aussi planifier la journée suivante, les données ouvertes AROME pourraient la fournir sans abonnement. Ce complément n'est pas nécessaire à la décision et sa précision n'est pas mesurée ; nous le proposons comme pilote, une fois l'option~A en service.
+
+\section{Économie et risques}
+
+\subsection{Hypothèses}
+
+Les coûts sont calculés sur 5~ans, en euros hors taxes, avec une hypothèse basse et une hypothèse haute pour chaque poste. Les prix viennent de sources publiques consultées en 2026 ; les postes sans prix public sont marqués « hypothèse ». Les 15 à 30 jours de mise en place sont comptés au taux journalier moyen (TJM) d'un ingénieur data indépendant, qu'ils soient réalisés par notre équipe ou par le référent du district ; nos honoraires d'étude ne sont pas inclus. Le tableau~\ref{hyp} résume les postes ; le détail est en annexe~D.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Hypothèses de coût (bas ; haut). Les jours-personnes sont nos hypothèses ; la source concerne le prix unitaire.}
+\label{hyp}
+\begin{tabularx}{\linewidth}{|p{4.1cm}|p{3.6cm}|X|}
+\hline
+Poste & Bas ; haut & Source ou statut\\
+\hline
+Pyranomètre & 1\,950 ; 2\,300 \texteuro & Bas : classe B (CMP6, 1\,692 £) ; haut : classe A si le client l'exige (SMP10-A, 2\,679 \$) ; taux de change supposés 1,15 et 0,86 \cite{enviro,jeds}\\
+\hline
+Acquisition et pose & 1\,000 ; 3\,000 \texteuro & Hypothèse, non sourcée\\
+\hline
+Étalonnage (2 en 5 ans) & 400 ; 1\,000 \texteuro{} chacun & Intervalle < 2 ans sourcé \cite{hukseflux-sr30} ; prix : hypothèse\\
+\hline
+TJM d'un ingénieur data & 466 ; 700 \texteuro & Tarifs publiés \cite{freework,freelance-solution}\\
+\hline
+Données et services & 0 à 400 \texteuro/mois & Open data AROME ; Open-Meteo 29 (Standard) et 99 (Pro) ; meteoblue 400 \cite{mf-open,openmeteo,meteoblue}\\
+\hline
+Jours de mise en place (A) & 15 ; 30 & Hypothèse\\
+\hline
+Jours de maintenance par an (A) & 8 ; 15 & Hypothèse (suivi, nettoyage, réapprentissage)\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Coût sur 5 ans}
+
+Le tableau~\ref{couts} donne les résultats. L'option~C est la moins chère (12 à 56 k\texteuro), car elle n'a ni capteur ni modèle à entretenir, mais sa précision à 1~h n'est pas démontrée. L'option~A coûte 29 à 81 k\texteuro{} et l'option~B 33 à 112 k\texteuro : A est moins chère que B aux deux bornes. Ajouter à A le pilote du lendemain porte le total à 34--101 k\texteuro. Le temps d'ingénieur représente 87 à 91\% du coût de l'option~A, dont 63 à 65\% pour la seule maintenance.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Coût total sur 5~ans (k\texteuro{} HT), arrondi. Le milieu est calculé avec tous les paramètres au milieu de leur plage.}
+\label{couts}
+\begin{tabular}{|l|r|r|r|}
+\hline
+Option & Hypothèse basse & Hypothèse haute & Milieu\\
+\hline
+A, interne & 29 & 81 & 52\\
+B, prestataire & 33 & 112 & 69\\
+C, service NWP & 12 & 56 & 32\\
+A + pilote J+1 (données ouvertes) & 34 & 101 & 61\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Sensibilité aux hypothèses}
+
+Les bornes basse et haute combinent toutes les hypothèses dans le même sens. Pour voir ce qui pèse vraiment, nous avons aussi fait varier un seul paramètre à la fois, les autres restant au milieu de leur plage (tableau~\ref{tabsens}). L'ordre C, A, B ne change dans aucun cas. L'écart entre A et C (20 k\texteuro{} au milieu, soit 4 k\texteuro{} par an) dépend surtout du nombre de jours de maintenance de l'option~A : en dessous de 5 jours par an, A deviendrait moins chère que C. Le prix du capteur et de la pose, lui, ne déplace le total que de 2 k\texteuro{} au plus. Le temps que le district peut consacrer au dispositif pèse donc bien plus sur le choix que le matériel.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Variation d'un paramètre à la fois (k\texteuro{} sur 5~ans, autres paramètres au milieu).}
+\label{tabsens}
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Paramètre (bas ; haut) & A & B & C & A + J+1\\
+\hline
+Aucun (tout au milieu) & 52 & 69 & 32 & 61\\
+TJM : 466 ; 700 \texteuro & 43 ; 62 & 59 ; 80 & 28 ; 37 & 50 ; 72\\
+Maintenance de A : 8 ; 15 j/an & 42 ; 62 & 69 & 32 & 51 ; 71\\
+Mise en place de A : 15 ; 30 j & 48 ; 57 & 69 & 32 & 57 ; 65\\
+Licence de C : 0 ; 400 \texteuro/mois & 52 & 69 & 20 ; 44 & 61\\
+Capteur : 1\,950 ; 2\,300 \texteuro & 52 ; 52 & 69 ; 70 & 32 & 61 ; 61\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Risques et suivi}
+
+Les seuils d'alerte du tableau~\ref{risques} sont provisoires. Un seuil de $\pm 1\,\%$ sur le biais glissant est du même ordre que l'incertitude d'étalonnage d'un capteur de classe~A (1,2 à 1,8 \%), et sans doute plus faible que celle d'un capteur de classe~B : il déclencherait de fausses alertes. Les seuils seront fixés pendant le pilote, à partir de la dispersion mensuelle du biais et du score observée sur les mesures du nouveau capteur.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Risques principaux et dispositif de suivi proposé.}
+\label{risques}
+\begin{tabularx}{\linewidth}{|p{3.5cm}|X|X|}
+\hline
+Risque & Détection & Réponse\\
+\hline
+Capteur encrassé ou dérivant & nMBE glissant sur 30~jours hors d'un seuil fixé pendant le pilote & Nettoyage ; étalonnage tous les 2~ans\\
+\hline
+Modèle moins bon que la référence & $SS$ glissant sur 30~jours négatif & Bascule sur la smart persistence\\
+\hline
+Panne du capteur & Valeur manquante ou hors plage physique & Ciel clair seul (nRMSE de jour 35,3\%), ou AROME si le pilote J+1 est en place\\
+\hline
+Dépendance à une personne & Procédure écrite et code documenté & Deux personnes formées\\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Recommandations}
+\label{reco}
+
+\subsection{Matrice de décision}
+
+Le tableau~\ref{matrice} évalue chaque option sur sept critères. Chaque appréciation s'appuie sur nos mesures ou, quand c'est indiqué, sur nos hypothèses.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Matrice de décision.}
+\label{matrice}
+\begin{tabularx}{\linewidth}{|p{2.4cm}|X|X|X|X|}
+\hline
+Critère & A, interne & B, prestataire & C, NWP seul & A + pilote J+1\\
+\hline
+Précision à 1 h & Bonne : 19,6\% (ELM), 21,3\% au démarrage (SP) & Celle du contrat ; à exiger $\leq$ 21,3\% & Non mesurée ; inférieure à la persistance selon la littérature & Comme A\\
+\hline
+Coût sur 5 ans & Modéré : 29 à 81 k\texteuro & Le plus élevé : 33 à 112 k\texteuro, sans devis & Le plus faible : 12 à 56 k\texteuro & 34 à 101 k\texteuro\\
+\hline
+Frugalité & Très bonne : 101 paramètres, moins d'1 s d'apprentissage & Inconnue (modèle du prestataire) & Aucun calcul local & Comme A\\
+\hline
+Autonomie & Totale & Faible : dépend d'un tiers & Dépend de la diffusion des données & Totale à 1 h\\
+\hline
+Maintenance & 8 à 15 j/an (hyp.), compétences data requises & 3 à 5 j/an de pilotage, plus le support payé & 3 à 6 j/an (hyp.) & 9 à 17 j/an (hyp.)\\
+\hline
+Risques & Panne ou dérive du capteur, départ du référent & Dépendance, réversibilité & Précision à 1 h inconnue & Ceux de A\\
+\hline
+Délai de mise en service & 3 à 6 mois (hyp.) & 3 à 6 mois (hyp.) & 1 à 2 mois (hyp.) & Comme A, J+1 ensuite\\
+\hline
+\textbf{Bilan} & \textbf{Recommandée} & Seulement sans compétence interne & Écartée à 1 h ; utile pour J+1 & Extension possible après le pilote\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Notre position}
+
+Nous recommandons l'option~A, mise en service en deux temps.
+
+Pendant les six premiers mois, le district installe le pyranomètre et met en service la SP. Elle ne demande aucun apprentissage, sa précision est connue (21,3\%), et elle sert de base de comparaison pendant le pilote. Au sixième mois, si l'ELM appris sur 1998--2005 fait mieux que la SP sur les mesures du nouveau capteur, il devient la prévision principale. Il n'est pas réappris à ce stade, car six mois de mesures ne couvrent pas toutes les saisons : le premier réapprentissage a lieu après un an, puis chaque année.
+
+Le gain attendu de l'ELM est de 1,7 point, soit environ 7 W/m$^2$ ou 2,7 kW d'erreur quadratique en moins pour 500 kWc. Il ne coûte presque rien de plus que la SP : même capteur, même chaîne, quelques jours de mise au point. Nous n'avons pas chiffré ce gain en euros, faute de connaître les tarifs d'achat et de revente d'électricité du district. Une fois la chaîne stable, un pilote de prévision du lendemain avec les données ouvertes AROME pourra être lancé si l'EMS en a l'usage.
+
+Nous écartons l'option~B : elle est plus chère que A aux deux bornes, et elle place un service dont dépend chaque décision de l'EMS entre les mains d'un tiers. Elle redevient pertinente si le district n'a personne pour suivre le dispositif ; il faudrait alors demander au moins deux devis. Nous écartons aussi l'option~C pour l'heure suivante : malgré son faible coût, sa précision à cet horizon n'est pas démontrée, et la littérature la place derrière la persistance.
+
+\subsection{Plan de mise en œuvre}
+
+Le district achète le capteur (classe~B, environ 2\,000 \texteuro), le pose et héberge le calcul sur un poste existant. Il désigne un référent technique, qui y consacre 8 à 15 jours par an, et forme une seconde personne pour ne pas dépendre d'un seul agent. Nous livrons les scripts et leur documentation. Le tableau~\ref{plan} détaille le calendrier.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Plan de mise en œuvre (durées : nos hypothèses).}
+\label{plan}
+\begin{tabularx}{\linewidth}{|p{2.2cm}|X|p{2.9cm}|p{3.1cm}|}
+\hline
+Quand & Quoi & Qui & Avec quoi\\
+\hline
+Mois 0 à 1 & Installer et étalonner le capteur ; mettre en service la SP et le suivi & Référent technique du district & Pyranomètre classe~B, poste existant, scripts livrés\\
+\hline
+Mois 1 à 6 & Comparer chaque mois la SP et l'ELM sur les mesures du capteur (nRMSE, nMBE, $SS$) ; fixer les seuils d'alerte & Référent technique & Scripts de suivi\\
+\hline
+Mois 6 & Basculer vers l'ELM s'il fait mieux que la SP & Référent, avec notre appui & ELM appris sur 1998--2005\\
+\hline
+Mois 12, puis chaque année & Réapprendre l'ELM avec les nouvelles mesures ; nettoyer le capteur ; l'étalonner tous les 2 ans & Référent technique & 8 à 15 jours par an\\
+\hline
+Après le mois 12 (option) & Pilote de prévision du lendemain & Référent technique & Données ouvertes AROME\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Points ouverts et conditions de révision}
+
+Le principal point ouvert est le ciel clair. Notre ajustement est trop bas, et sa correction (ajustement sur les heures dégagées, test d'un décalage d'une demi-heure) pourra modifier les chiffres de ce rapport. Il reste aussi à tester un apprentissage sur quelques mois seulement, l'effet d'une dérive du capteur, et l'option~C sur des prévisions AROME archivées. La recommandation serait à revoir si l'ELM ne fait pas mieux que la SP sur les mesures du nouveau capteur, si le district ne peut pas dégager le temps d'ingénieur prévu, ou si une mesure en temps réel existe déjà sur le site.
+
+\appendix
+\section{Dépôt, reproductibilité et organisation}
+
+Le code, les données et les tableaux sont dans le dépôt \url{https://github.com/Malo864/UE14-prevision-groupe20}. Les résultats de ce rapport se reproduisent en lançant, dans \texttt{code/final}, les scripts \texttt{Socle\_reference.py}, \texttt{ELM\_GHI.py} et \texttt{Evolutions\_GHI.py} (le ciel clair est dans \texttt{G\_clearsky\_h.csv}, produit par \texttt{solis\_model.py}). Les tableaux sont écrits dans \texttt{Resultats/final/tableaux}.
+\\
+Claude a été utilisé afin de créer les figures et tableaux en LaTex.
+
+\section{Vérification de l'alignement horaire}
+
+Le fichier de mesures n'a pas de ligne d'en-tête. Dans une première version du code, sa première valeur était lue comme un en-tête : la série perdait une heure, et chaque mesure était comparée au ciel clair de l'heure précédente. Le code rendu lit le fichier sans en-tête, et tous les résultats du rapport sont calculés après cette correction. Le tableau ci-dessous en montre l'effet (test 2007, heures de jour, nRMSE en \%).
+
+Après correction, nos résultats sont proches des valeurs de contrôle fournies avec les données : ELM de base 19,74\% (contrôle : environ 19,8\%), ELM avec heure et saison 19,50\% (environ 19,4\%), AR(2) en fenêtre glissante d'un an 20,49\% (environ 20,7\% ; $p=2$, régularisation $10^{-3}$). La grille de l'ELM retrouve $L=100$, mais avec $\lambda=0{,}1$ au lieu de $10^{-6}$ ; à cette taille, l'erreur de validation ne diffère que de 0,03 point entre les deux valeurs (19,66 et 19,69\%), un écart du même ordre que la dispersion due à l'initialisation. L'alignement n'a été testé qu'à l'heure près : à 8,5$^\circ$ E, le midi solaire tombe vers 11 h 26 en temps universel, et un décalage d'une demi-heure entre l'heure des mesures et le temps solaire utilisé par le modèle reste à vérifier.
+
+\begin{table}[h]
+\centering
+\caption{Effet de la correction d'alignement (nRMSE de test, jour).}
+\begin{tabular}{|l|r|r|}
+\hline
+Modèle & Avant correction & Après correction\\
+\hline
+Persistance & 35,74 & 35,21\\
+Ciel clair seul & 46,22 & 35,28\\
+Smart persistence & 24,11 & 21,31\\
+AR(2) & 22,74 & 20,50\\
+ELM de base & 20,93 & 19,74\\
+ELM optimisé (E1) & 20,57 ($L=200$) & 19,61 ($L=100$)\\
+ELM + heure et saison (E3) & 19,32 & 19,50\\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Résultats complémentaires}
+
+Le tableau~\ref{tab1} donne toutes les heures pour le socle et l'ELM de base ; pour les évolutions, seules les heures de jour sont calculées dans le dépôt. Le schéma multiplicatif, l'élagage de l'AR, les ensembles d'ELM, les autres modèles d'apprentissage et l'analyse par type de journée n'ont pas été traités ; seule l'erreur mensuelle de la section~\ref{mois} est calculée, et son détail est donné ci-dessous.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\caption{nRMSE mensuel du test 2007 (\%, heures de jour), normalisé par le GHI moyen mesuré du mois.}
+\label{tabmens}
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|r|r|r|r|}
+\hline
+ & janv. & févr. & mars & avr. & mai & juin & juil. & août & sept. & oct. & nov. & déc.\\
+\hline
+SP & 28,7 & 34,5 & 29,5 & 22,5 & 21,1 & 19,7 & 9,7 & 18,5 & 18,3 & 20,8 & 30,1 & 29,1\\
+AR(2) & 27,4 & 33,4 & 28,7 & 22,1 & 20,2 & 18,3 & 9,6 & 17,4 & 18,1 & 20,3 & 29,3 & 27,6\\
+ELM & 27,1 & 31,0 & 27,6 & 21,0 & 19,4 & 18,1 & 8,9 & 16,8 & 16,6 & 19,3 & 27,4 & 26,7\\
+SP $-$ ELM & 1,6 & 3,5 & 1,9 & 1,5 & 1,7 & 1,6 & 0,8 & 1,7 & 1,7 & 1,5 & 2,6 & 2,4\\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Détail des coûts}
+\label{anncouts}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Détail des coûts sur 5 ans (\texteuro{} HT) ; chaque cellule est « bas ; haut ».}
+\begin{tabularx}{\linewidth}{|p{2.6cm}|X|X|X|X|}
+\hline
+Poste & A, interne & B, prestataire & C, NWP & A + J+1\\
+\hline
+Capteur + pose & 2\,950 ; 5\,300 & 2\,950 ; 5\,300 & -- & 2\,950 ; 5\,300\\
+\hline
+Étalonnages (2) & 800 ; 2\,000 & 800 ; 2\,000 & -- & 800 ; 2\,000\\
+\hline
+Mise en place (j) & 15 ; 30 & 20 ; 40 & 10 ; 15 & 20 ; 40\\
+\hline
+Exploitation (j/an) & 8 ; 15 & 8 ; 15 & 3 ; 6 & 9 ; 17\\
+\hline
+Données et licences & 0 & 29 ; 400 \texteuro/mois & 0 ; 400 \texteuro/mois & 0 ; 99 \texteuro/mois\\
+\hline
+TJM (\texteuro) & 466 ; 700 & 466 ; 700 & 466 ; 700 & 466 ; 700\\
+\hline
+Total & 29\,380 ; 80\,800 & 33\,450 ; 111\,800 & 11\,650 ; 55\,500 & 34\,040 ; 100\,740\\
+\hline
+\end{tabularx}
+\end{table}
+
+Pour l'option~B, l'exploitation comprend 5 à 10 jours de support du prestataire et 3 à 5 jours de pilotage côté district. Le coût des prestations est évalué au TJM d'un ingénieur data indépendant, faute d'un tarif de prestataire public ; les prix d'abonnement retenus pour B sont ceux d'API météo, et non des prix de prestataire. Seuls des devis permettraient de chiffrer B correctement. Les conversions de devises (1,15 \texteuro/£, 0,86 \texteuro/\$) sont une hypothèse. Aucun prix n'a été trouvé pour Solcast, qui ne publie que des offres sur devis \cite{solcast} ; il n'est donc pas chiffré. Pour une puissance de 500 kWc, le GHI moyen de jour de 2007 (392 W/m$^2$) convertit un nRMSE de 19,6\% en 30,8 kW (rendement global de 0,8).
+
+\section{Ciel clair : choix et sensibilité}
+
+Le ciel clair utilisé est la sortie du modèle de Solis en zone maritime, avec $w=0{,}08$ cm et $\mathrm{AOD}=0{,}75$ (ajustement conjoint sur 2005, nMAE 36,7\%). Sur sept points de départ, l'optimisation converge cinq fois vers ce couple et deux fois vers $w=10$ cm et $\mathrm{AOD}=0{,}45$ (nMAE 37,6\%), où $w$ est bloqué à la borne de la recherche : l'ajustement n'identifie pas deux paramètres physiques distincts. Le tableau suivant compare ce ciel clair à un second jeu de paramètres, physiquement plus plausible.
+
+\begin{table}[h]
+\centering
+\caption{Test 2007, heures de jour : nRMSE (\%) avec le ciel clair ajusté et avec le second jeu de paramètres.}
+\begin{tabular}{|p{4.2cm}|r|r|}
+\hline
+Modèle & Ajusté (zone 2) & Second jeu (zone 1)\\
+\hline
+Ciel clair seul (nMBE) & 35,28 ($-7{,}1$) & 38,60 ($+16{,}1$)\\
+Smart persistence & 21,31 & 21,38\\
+AR(2) & 20,50 & 20,72\\
+ELM de base ($L=50$) & 19,74 & 19,83\\
+ELM optimisé (E1) & 19,61 & 19,88\\
+ELM + heure et saison (E3) & 19,50 & 20,45\\
+AR(2), fenêtre glissante 1 an & 20,49 & 20,68\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\bibitem{ineichen} P. Ineichen, A broadband simplified version of the Solis clear sky model, \emph{Solar Energy}, 82(8), 758--762, 2008.
+\bibitem{huang} G.-B. Huang, Q.-Y. Zhu, C.-K. Siew, Extreme learning machine: theory and applications, \emph{Neurocomputing}, 70(1--3), 489--501, 2006.
+\bibitem{liang} N.-Y. Liang, G.-B. Huang, P. Saratchandran, N. Sundararajan, A fast and accurate online sequential learning algorithm for feedforward networks, \emph{IEEE Transactions on Neural Networks}, 17(6), 1411--1423, 2006.
+\bibitem{wmo8} Organisation météorologique mondiale, \emph{Guide des instruments et des méthodes d'observation} (OMM-N\textsuperscript{o}~8), volume~I, chapitre~7 : mesure du rayonnement.
+\bibitem{iso9060} ISO 9060:2018, \emph{Énergie solaire -- Spécification et classification des instruments de mesurage du rayonnement solaire hémisphérique et direct}.
+\bibitem{hukseflux-sr20} Hukseflux, SR20 (ISO~9060:2018 classe A, incertitude d'étalonnage $<1{,}2\,\%$, $k=2$). \url{https://www.directindustry.com/prod/hukx/product-88003-1092727.html}
+\bibitem{hukseflux-sr200} Hukseflux, SR200-A1 (classe A, incertitude $<1{,}8\,\%$, $k=2$). \url{https://www.directindustry.com/prod/hukx/product-88003-2863985.html}
+\bibitem{hukseflux-sr30} Hukseflux, SR30-M2-D1 (intervalle d'étalonnage recommandé $<2$ ans). \url{https://www.directindustry.com/prod/hukx/product-88003-1850725.html}
+\bibitem{enviro} Enviromonitors, Kipp \& Zonen CMP6 (1\,691,63 £ hors taxe). \url{https://www.enviromonitors.co.uk/weather-monitoring/weather-monitoring-brands/kipp-zonen}
+\bibitem{jeds} Jeds Energy, Kipp \& Zonen SMP10-A (2\,678,82 \$). \url{https://www.jedsenergy.com/products/imt-pyranometer-smp10-a-smp10-v}
+\bibitem{freework} Free-Work, TJM data scientist (466 \texteuro{} en direct). \url{https://www.free-work.com/fr/tech-it/data-scientist/rate-tjm-freelance}
+\bibitem{freelance-solution} Freelance Solution, TJM data scientist freelance 2026 (700 \texteuro/jour en moyenne). \url{https://www.freelance-solution.fr/tarif-freelance/tjm-data-scientist/}
+\bibitem{mf-open} Ministère de la Transition écologique, ouverture des données publiques de Météo-France au 1\textsuperscript{er} janvier 2024. \url{https://www.ecologie.gouv.fr/ouverture-des-donnees-publiques-du-ministere-au-1er-janvier-2024-toutes-donnees-publiques-meteo}
+\bibitem{mf-arome} Météo-France, données AROME à haute résolution (data.gouv.fr). \url{https://data.gouv.fr/en/datasets/donnees-du-modele-atmospherique-arome-a-aire-limitee-a-haute-resolution}
+\bibitem{openmeteo} Open-Meteo, formules commerciales : 29 \texteuro/mois (Standard), 99 \texteuro/mois (Professional), relevées sur \url{https://www.ki-syndikat.de/tools/open-meteo/}
+\bibitem{meteoblue} meteoblue, Premium Weather API, 400 \texteuro/mois. \url{https://business.meteoblue.com/de/pricing}
+\bibitem{solcast} Solcast, plans payants sur devis. \url{https://apis.io/plans/solcast/solcast-plans-pricing/}
+\bibitem{nrel} NREL, \emph{Physics-based smart persistence model for intra-hour solar forecasting}. \url{https://nrel.gov/docs/fy19osti/72290.pdf}
+\bibitem{arxiv-ecmwf} \emph{Short-term forecasting of solar irradiance without local telemetry}, arXiv:1911.04932.
+\end{thebibliography}
+
+\end{document}

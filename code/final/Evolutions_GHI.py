@@ -308,3 +308,217 @@ plt.tight_layout()
 plt.savefig(DOSSIER_FIGURES / "ELM_optimise_vs_SP_2007.png", dpi=110)
 plt.close()
 print(f"Figure enregistree : {DOSSIER_FIGURES / 'ELM_optimise_vs_SP_2007.png'}")
+
+from typing import Dict, List, Tuple
+
+from matplotlib.ticker import ScalarFormatter
+
+from fonctions_prevision import prevision_ar, construire_xy
+
+
+class ReportFigures:
+    WINDOW_HOURS: int = 72
+    MONTH_EDGES: List[int] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]
+    MONTH_NAMES: List[str] = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+    BLUE: str = "#0072B2"
+    ORANGE: str = "#D55E00"
+    LIGHT_ORANGE: str = "#E69F78"
+    GREY: str = "#7f7f7f"
+    LIGHT_GREY: str = "#bdbdbd"
+    SKY: str = "#56B4E9"
+    LABELS: Dict[str, str] = {
+        "ELM L=100 + sin/cos": "ELM + sin/cos",
+        "ELM L=100 lambda=1e-01 seed=23": "ELM optimisé (L = 100)",
+        "ELM_base": "ELM de base (L = 50)",
+        "AR(2) rolling W=1 an": "AR(2), fenêtre glissante 1 an",
+        "ELM diff L=100": "ELM différencié",
+        "AR(2)": "AR(2)",
+        "SP": "Smart persistence",
+        "AR(2) sans ciel clair": "AR(2) sans ciel clair",
+        "ELM L=100 sans ciel clair": "ELM sans ciel clair",
+        "P": "Persistance",
+        "CS": "Ciel clair seul",
+    }
+
+    def __init__(self, measured: np.ndarray, clear_sky: np.ndarray, sun_height: np.ndarray,
+                 centered_csi: np.ndarray, csi_mean: float, valid_targets: np.ndarray,
+                 test_targets: np.ndarray, test_offset: int, train_end: int,
+                 figures_dir: Path, tables_dir: Path) -> None:
+        self.measured = measured
+        self.clear_sky = clear_sky
+        self.sun_height = sun_height
+        self.centered_csi = centered_csi
+        self.csi_mean = csi_mean
+        self.valid_targets = valid_targets
+        self.test_targets = test_targets
+        self.test_offset = test_offset
+        self.train_end = train_end
+        self.figures_dir = figures_dir
+        self.tables_dir = tables_dir
+        plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+                             "legend.frameon": False})
+
+    @staticmethod
+    def nrmse(measured: np.ndarray, forecast: np.ndarray) -> float:
+        return 100 * np.sqrt(np.mean((forecast - measured) ** 2)) / np.mean(measured)
+
+    def window(self, start: int) -> np.ndarray:
+        return self.test_targets[start:start + self.WINDOW_HOURS]
+
+    def save(self, fig: plt.Figure, file_name: str) -> None:
+        fig.tight_layout()
+        fig.savefig(self.figures_dir / file_name, dpi=110, bbox_inches="tight")
+        plt.close(fig)
+
+    def draw_window(self, ax: plt.Axes, start: int, curves: List[Tuple[str, np.ndarray, str, str, float]]) -> None:
+        hours = self.window(start)
+        for label, values, color, style, width in curves:
+            ax.plot(np.arange(self.WINDOW_HOURS), values[hours], color=color, linestyle=style, linewidth=width, label=label)
+        ax.set_xticks([0, 24, 48, 72])
+        ax.set_xlabel("Heures depuis minuit du 1er jour")
+        ax.set_ylabel("GHI horaire (Wh/m²)")
+
+    def clear_sky_figure(self, starts: Dict[str, int], file_name: str) -> None:
+        fig, axes = plt.subplots(1, len(starts), figsize=(11, 3.8))
+        for ax, (title, start) in zip(axes, starts.items()):
+            self.draw_window(ax, start, [("Mesure", self.measured, "black", "-", 1.6),
+                                         ("Ciel clair (Solis)", self.clear_sky, self.SKY, "-", 1.6)])
+            ax.set_title(title, loc="left")
+        axes[0].legend(loc="upper center", bbox_to_anchor=(1.1, -0.25), ncol=2)
+        self.save(fig, file_name)
+
+    def season_profile_figure(self, start: int, forecasts: Dict[str, np.ndarray], file_name: str) -> None:
+        fig, ax = plt.subplots(figsize=(7, 3.2))
+        styles = {"Smart persistence": (self.GREY, "--", 1.3), "AR(2)": (self.BLUE, "-", 1.4),
+                  "ELM optimisé": (self.ORANGE, "-", 1.4)}
+        curves = [("Mesure", self.measured, "black", "-", 1.8)]
+        curves += [(label, values, *styles[label]) for label, values in forecasts.items()]
+        self.draw_window(ax, start, curves)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=len(curves))
+        self.save(fig, file_name)
+
+    def ar_validation_errors(self, max_order: int) -> List[float]:
+        day = self.sun_height[self.valid_targets] >= 3
+        truth = self.measured[self.valid_targets][day]
+        errors = []
+        for order in range(1, max_order + 1):
+            inputs, targets, _ = construire_xy(self.centered_csi, order)
+            rows = np.arange(order, self.train_end) - order
+            forecast = prevision_ar(inputs, targets, self.valid_targets, rows, order,
+                                    self.csi_mean, self.clear_sky, self.sun_height)
+            errors.append(self.nrmse(truth, forecast[day]))
+        return errors
+
+    def ar_order_figure(self, errors: List[float], chosen: int, file_name: str) -> None:
+        fig, ax = plt.subplots(figsize=(4.2, 3.4))
+        orders = list(range(1, len(errors) + 1))
+        ax.plot(orders, errors, "o-", color=self.BLUE)
+        ax.plot(chosen, errors[chosen - 1], "o", markersize=14, markerfacecolor="none", color=self.BLUE)
+        ax.set_xticks(orders[::2])
+        ax.set_xlabel("Ordre p de l'AR")
+        ax.set_ylabel("nRMSE validation 2006 (%)")
+        self.save(fig, file_name)
+
+    def neurons_figure(self, neuron_counts: List[int], errors: np.ndarray, chosen: int, file_name: str) -> None:
+        fig, ax = plt.subplots(figsize=(4.2, 3.4))
+        ax.plot(neuron_counts, errors, "o-", color=self.ORANGE)
+        index = list(neuron_counts).index(chosen)
+        ax.plot(chosen, errors[index], "o", markersize=14, markerfacecolor="none", color=self.ORANGE)
+        ax.set_xscale("log")
+        ax.set_xticks([5, 20, 100, 500])
+        ax.xaxis.set_major_formatter(ScalarFormatter())
+        ax.minorticks_off()
+        ax.set_xlabel("Neurones cachés L")
+        ax.set_ylabel("nRMSE validation 2006 (%)")
+        self.save(fig, file_name)
+
+    def initialisations_figure(self, errors: np.ndarray, file_name: str) -> None:
+        fig, ax = plt.subplots(figsize=(3.2, 3.4))
+        jitter = np.random.default_rng(0).uniform(-0.12, 0.12, len(errors))
+        ax.plot(jitter, errors, "o", color=self.LIGHT_ORANGE, markersize=4)
+        ax.plot(jitter[np.argmin(errors)], errors.min(), "o", markersize=9, markerfacecolor="none", color="black")
+        ax.hlines(np.median(errors), -0.3, 0.3, color="black", linewidth=2)
+        ax.set_xlim(-0.5, 0.5)
+        ax.set_xticks([])
+        ax.set_xlabel(f"{len(errors)} initialisations")
+        ax.set_ylabel("nRMSE validation 2006 (%)")
+        self.save(fig, file_name)
+
+    def monthly_table(self, forecasts: Dict[str, np.ndarray], file_name: str) -> pd.DataFrame:
+        positions = np.arange(len(self.test_targets))
+        month = np.searchsorted(self.MONTH_EDGES, positions // 24, side="right") - 1
+        day = self.sun_height[self.test_targets] >= 3
+        truth = self.measured[self.test_targets]
+        rows = {}
+        for label, values in forecasts.items():
+            predicted = values[self.test_targets]
+            rows[label] = [self.nrmse(truth[day & (month == m)], predicted[day & (month == m)]) for m in range(12)]
+        table = pd.DataFrame(rows, index=self.MONTH_NAMES).T
+        table.to_csv(self.tables_dir / file_name, sep=";", float_format="%.2f")
+        return table
+
+    def monthly_figure(self, table: pd.DataFrame, file_name: str) -> None:
+        fig, ax = plt.subplots(figsize=(8, 3.6))
+        styles = {"SP": ("Smart persistence", self.GREY, "--"), "AR(2)": ("AR(2)", self.BLUE, "-"),
+                  "ELM": ("ELM optimisé", self.ORANGE, "-")}
+        for key, (label, color, style) in styles.items():
+            ax.plot(self.MONTH_NAMES, table.loc[key], "o", linestyle=style, color=color, label=label)
+        ax.set_ylabel("nRMSE mensuel (%)")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=3)
+        self.save(fig, file_name)
+
+    def collect_scores(self, file_names: List[str]) -> List[Tuple[str, float]]:
+        scores: Dict[str, float] = {}
+        for file_name in file_names:
+            table = pd.read_csv(self.tables_dir / file_name, sep=";")
+            if "periode" in table.columns:
+                table = table[table["periode"] == "jour (h>=3)"]
+                scores.update(zip(table["modele"].replace({"AR": "AR(2)"}), table["nRMSE_%"]))
+            else:
+                scores.update(zip(table["modele"], table["nRMSE_test_%"]))
+        return list(scores.items())
+
+    def bar_color(self, name: str, is_best: bool) -> str:
+        if name.startswith("ELM"):
+            return self.ORANGE if is_best else self.LIGHT_ORANGE
+        if name.startswith("AR"):
+            return self.BLUE
+        return self.GREY if name == "SP" else self.LIGHT_GREY
+
+    def comparison_figure(self, file_names: List[str], file_name: str) -> None:
+        scores = sorted(self.collect_scores(file_names), key=lambda item: item[1])
+        names = [name for name, _ in scores]
+        values = [value for _, value in scores]
+        labels = [self.LABELS.get(name, name) for name in names]
+        colors = [self.bar_color(name, index == 0) for index, name in enumerate(names)]
+        reference = dict(scores)["SP"]
+        fig, ax = plt.subplots(figsize=(8, 4.6))
+        ax.barh(labels, values, color=colors)
+        ax.axvline(reference, color="black", linestyle=":", linewidth=1)
+        ax.text(reference + 0.4, -0.9, f"smart persistence : {reference:.1f}".replace(".", ","), fontsize=9, color=self.GREY)
+        ax.text(values[0] - 0.4, 0, f"{values[0]:.1f}".replace(".", ","), color="white", fontweight="bold",
+                ha="right", va="center")
+        ax.invert_yaxis()
+        ax.set_xlabel("nRMSE, test 2007, heures de jour (%)")
+        self.save(fig, file_name)
+
+
+figures = ReportFigures(G_reel, G_cs, h_sol, CSI_c, avg_CSI, cibles_valid, cibles_test,
+                        9 * N_AN, 8 * N_AN, DOSSIER_FIGURES, DOSSIER_TABLEAUX)
+pred_AR = np.zeros(N)
+pred_AR[P:] = prevision_ar(X, y, np.arange(P, N), lignes_train, P, avg_CSI, G_cs, h_sol)
+summer_start = 24 * 152
+winter_start = 24 * 56
+forecasts = {"Smart persistence": pred_SP, "AR(2)": pred_AR, "ELM optimisé": pred_ELM_opt}
+
+figures.clear_sky_figure({"Été : 3 jours de juin 2007": summer_start, "Hiver : 3 jours de février 2007": winter_start},
+                         "ciel_clair_vs_mesure_2007.png")
+figures.season_profile_figure(summer_start, forecasts, "profils_2007_ete.png")
+figures.season_profile_figure(winter_start, forecasts, "profils_2007_hiver.png")
+figures.ar_order_figure(figures.ar_validation_errors(11), P, "choix_p_AR_validation2006.png")
+figures.neurons_figure(Ls, Emin, L_opt, "ELM_grille_L.png")
+figures.initialisations_figure(err, "ELM_50_initialisations.png")
+monthly = figures.monthly_table({"SP": pred_SP, "AR(2)": pred_AR, "ELM": pred_ELM_opt}, "Tableau_GHI_mensuel_2007.csv")
+figures.monthly_figure(monthly, "erreur_mensuelle_2007.png")
+figures.comparison_figure(["Tableau_GHI_socle_2007.csv", "Tableau_GHI_ELM_base_2007.csv", "Tableau_GHI_evolutions.csv"],
+                          "comparaison_modeles_2007.png")
