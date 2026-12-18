@@ -26,7 +26,7 @@ Alfred : prix du bitcoin en USDT, data.binance.vision, CC BY-NC-SA 4.0
 
 Bahr : Consommation énergétique en MW en moyenne par foyer français (données d'historique énergie) , OPENDATA RÉSEAUX-ÉNERGIES, données éCO2mix nationales (RTE - Réseau de Transport d'Électricité), Licence Ouverte v2.0 Etalab
 
-Tarik :
+Tarik : concentration horaire de NO2 dans l'air, station Ajaccio Canetto, données de geodair (https://www.geodair.fr/donnees/consultation), Licence Ouverte v2.0
 
 
 LOGICIELS/VERSIONS : 
@@ -42,7 +42,7 @@ Tom : 3.12
 
 Bahr : 3.14.7
 
-Tarik : 
+Tarik : 3.15.3
 
 LICENSE DU TRAVAIL :
 

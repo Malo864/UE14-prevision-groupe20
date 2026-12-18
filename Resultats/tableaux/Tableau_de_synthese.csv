@@ -3,7 +3,7 @@
 Série;Domaine, pas;N_appr/N_test;Persistance;ARp;ELM;ARp Diff;ELM Diff
 Malo;Pollution air, 1h;0.99;25.99;6.62;48.18;3.28;4.41
 Alfred;;;;;;;
-Tarik;;;;;;;
+Tarik;Pollution air NO2, 1h;8784/8688;47.21;40.79;40.36;40.61;41.42
 Tom;;;;;;;
 Bahr;Consommation (MW), 30min;;2,2;1,701;1,745;0,445;0,737
 Dylan;Température Paris, 1h;8760/8760;7.22271;5.82358;5.65554;5.12179;5.23624
