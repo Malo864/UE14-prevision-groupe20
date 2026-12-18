@@ -61,7 +61,7 @@ def charger_donnees():
     g_cs_1an = cs["G_clearsky_h(W/m2)"].to_numpy()
     h_1an = cs["h_sol(deg)"].to_numpy()
 
-    ghi = pd.read_csv(FICHIER_GHI, sep=";")
+    ghi = pd.read_csv(FICHIER_GHI, sep=";", header=None)
     g_reel = ghi.iloc[:, 2].to_numpy() / 0.36
 
     n = len(g_reel)
