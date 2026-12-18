@@ -1,4 +1,4 @@
-"""Etape 4 du sujet final : ameliorations des modeles (au moins 3, dont 6.1).
+"""Etape 6 du sujet final : ameliorations des modeles (au moins 3, dont 6.1).
 
 Evolutions testees ici :
   6.1  ELM optimise : grille (L, lambda) + 50 initialisations, reglage sur la
