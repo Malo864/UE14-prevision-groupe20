@@ -1,0 +1,10 @@
+Ce dossier contient tous les codes propres utilisés dans le projet de prédiction du GHI à H+1 à Ajaccio. 
+
+
+Ce travail a été réalisé de deux manières différente pour vérifier et comparer les résultats. Chacun des 2 dossiers 
+"Following_instructions" et "new_methods" constitue donc le code complet permettant l'obtention des résultats avec une des méthode utilisée. 
+Chaque dossier est accompagné d'un ReadMe où est indiqué l'usage potentiel de l'IA, les vérificateurs du code et les méthodes utilisées, ainsi
+que comment utiliser le code présenté et ses effets de bords (dossiers où sont sauvegardés les figures, tableaux...)
+
+
+
