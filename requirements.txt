@@ -1,8 +1,7 @@
-Les codes présents dans ce repository nécessitent les bibiothèques Python suivantes :
+#Les codes présents dans ce repository nécessitent les bibiothèques Python suivantes :
 Pandas
-Numpy
-matplotlib.pyplot
+numpy
+matplotlib
 datetime
-math
 scipy
 statsmodels

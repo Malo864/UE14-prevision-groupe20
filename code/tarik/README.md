@@ -1,6 +1,6 @@
 # Prévision à 1 h du NO₂ à Ajaccio (Tarik)
 
-Série : NO₂ horaire (µg/m³), station Ajaccio Canetto, export Géod'Air « moyenne horaire validée » (`data/data_tarik.csv`, du 26/10/2023 au 22/10/2026, 26 232 heures). Licence à confirmer : le jeu Géod'Air « temps réel » est en Licence Ouverte v2.0.
+Série : NO₂ horaire (µg/m³), station Ajaccio Canetto, export Géod'Air « moyenne horaire validée » (`data/data_tarik.csv`, du 26/10/2023 au 22/10/2026, 26 232 heures). Licence Ouverte v2.0.
 
 Les 591 heures manquantes sont interpolées linéairement quand le trou fait 24 h ou moins (113 heures). Les trous plus longs restent vides et ne sont pas utilisés.
 
@@ -42,5 +42,5 @@ p = 23 est proche du bord de la grille (1 à 24).
 
 ## Lancer le code
 
-Depuis `code/tarik/` : `python main.py` (option `--show` pour afficher les figures). Le tableau est écrit dans `Resultats/tarik/results.csv`.
+Depuis `code/tarik/` : `python main.py` (option `--show` pour afficher les figures). Le tableau est écrit dans `code/tarik/stats.csv`.
 Les dépendances sont les packages `pandas` et `matplotlib`

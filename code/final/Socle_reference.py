@@ -27,7 +27,7 @@ G_cs = data["G_clearsky_h(W/m2)"].to_numpy()     #c'est le GHI clear sky avec le
 h_sol = data["h_sol(deg)"].to_numpy()
 
 
-data=pd.read_csv(FICHIER_GHI, sep=";")
+data=pd.read_csv(FICHIER_GHI, sep=";", header=None)
 
 G_reel= data.iloc[:, 2].to_numpy()/0.36
 G_cs=np.array([G_cs[i%len(G_cs)] for i in range(len(G_reel))])

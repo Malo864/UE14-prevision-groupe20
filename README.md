@@ -26,7 +26,7 @@ Alfred : prix du bitcoin en USDT, data.binance.vision, CC BY-NC-SA 4.0
 
 Bahr : Consommation énergétique en MW en moyenne par foyer français (données d'historique énergie) , OPENDATA RÉSEAUX-ÉNERGIES, données éCO2mix nationales (RTE - Réseau de Transport d'Électricité), Licence Ouverte v2.0 Etalab
 
-Tarik :
+Tarik : concentration horaire de NO2 dans l'air, station Ajaccio Canetto, données de geodair (https://www.geodair.fr/donnees/consultation), Licence Ouverte v2.0
 
 
 LOGICIELS/VERSIONS : 
@@ -42,7 +42,7 @@ Tom : 3.12
 
 Bahr : 3.14.7
 
-Tarik : 
+Tarik : 3.15.3
 
 LICENSE DU TRAVAIL :
 
@@ -76,9 +76,11 @@ Lancement : python code/final/solis_model.py, puis Socle_reference.py,
 ELM_GHI.py, Evolutions_GHI.py (Python 3, voir requirements.txt).
 
 Résultats clés (test 2007, heures de jour h >= 3°) :
-- smart persistence : nRMSE 24,1 % ; AR(2) : 22,7 % (SS = +0,06)
-- ELM base : 20,9 % ; ELM optimisé (6.1) : 20,6 % ; ELM + sin/cos (6.4) : 19,3 %
-  (meilleur modèle, conforme au contrôle du sujet ~19,4 %)
+- smart persistence : nRMSE 21,3 % ; AR(2) : 20,5 % (SS = +0,04)
+- ELM base : 19,7 % ; ELM optimisé (6.1, L=100, lambda=0,1) : 19,6 % (SS = +0,08,
+  modèle recommandé) ; ELM + sin/cos (6.4) : 19,5 %
+- chiffres après correction de la lecture du fichier de mesures (header=None) :
+  les anciennes valeurs (SP 24,1 %, ELM + sin/cos 19,3 %...) étaient décalées d'une heure
 
 Qui a fait quoi : tout le code GHI final a été écrit et relu collectivement par
 le groupe (contribution de chacun visible dans l'onglet Insights -> Contributors
