@@ -10,9 +10,9 @@ Ce travail a été réalisé de deux manières différente pour vérifier et com
 "Following_instructions" et "new_methods" constitue donc le code complet permettant l'obtention des résultats avec une des méthode utilisée. 
 Chaque dossier est accompagné d'un ReadMe où est indiqué l'usage potentiel de l'IA, les vérificateurs du code et les méthodes utilisées, ainsi que comment utiliser le code présenté et ses effets de bords (dossiers où sont sauvegardés les figures, tableaux...).
 
-####
-Dossier following_instructions
-####
+
+# Dossier following_instructions
+
 
 Ce dossier suit les consignes du sujet proposé par Mr.Voyant. Les différents résultats (tableaux, figures) sont téléchargés automatiquement au lancement du code dans le dossier Resultats/final. 
 Le meilleur modèle testé est l'ELM allié à la méthode du sin/cos pour prendre en compte la variation journalière (nRMSE=19.5%). Avec des temps de calcul similaires, les ELM avec divers hyperparamètres restent dominants en terme d'erreur sur les données de test. Le modèle AR avec p=2 arrive juste après, avec une augmentation significative de nRMSE (+1 point) mais qui s'accompagne aussi d'une baisse du temps de calcul et d'apprentissage. Ces modèles sont satisfaisants dans la mesure où ils battent la smart persistance : l'implantation de ces méthodes de calcul n'est pas dénuée d'intérêt. De plus, pour tous ces modèles, l'usage du modèle de ciel clair est très bénéfique (4 points de mieux pour l'ELM, 6 points pour l'AR(2)...) sans coûter plus en calcul, c'est donc un ajout très satisfaisant.
@@ -21,9 +21,9 @@ Le meilleur modèle testé est l'ELM allié à la méthode du sin/cos pour prend
 
 
 
-####
-Dossier new_methods
-####
+
+# Dossier new_methods
+
 
 Dans ce dossier, on s'éloigne légèrement des instructions du sujet : on implémente des données de validation croisées avec celles d'apprentissage, une nouvelle calibration du Solis et deux nouvelles méthodes de prédiction. On observe de même parmi les premiers modèles que l'ELM est le modèle le plus performant devant l'AR. De plus, les deux modèles additionnels testés (GB et RF) sont plus performants de près de 0.5 points, mais bien plus lents à entrainer et prédire. Plus de détails sont disponibles sur le ReadMe de ce dossier.
 
@@ -32,15 +32,15 @@ Dans ce dossier, on s'éloigne légèrement des instructions du sujet : on impl�
 
 
 
-####
-Remarque générale sur les deux travaux
-####
+
+# Remarque générale sur les deux travaux
+
 Tout d'abord, on remarque que le modèle de ciel clair optimal séléctionné est très différent entre les deux travaux. En effet, dans le dossier following_instructions, le ciel clair qui est exhibé semble plutôt correspondre à une tendance de l'ensoleillement en fonction de la hauteur solaire, et non pas une limite haute atteinte en l'absence de nuages comme on a dans le dossier new_methods. Cela ne semble néanmoins pas trop impacter les résultats puisque les scores d'erreurs de nRMSE sont espacés de au plus 0.3 points, et l'ordre de performance des modèles reste inchangé. 
 
 
-####
-Suivi du travail réalisé par chacun
-####
+
+# Suivi du travail réalisé par chacun
+
 
 Dossier following_instructions :
 Modèle Solis avec tracés associés, GHI clear sky : Bahr Chahine
