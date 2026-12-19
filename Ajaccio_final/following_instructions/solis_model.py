@@ -16,7 +16,7 @@ FICHIER_SORTIE_NPZ = DOSSIER_SCRIPT / "G_clearsky_h.npz"
 
 def figure(nom):
     # Chemin complet vers la figure, dans le dossier du script
-    return str(DOSSIER_SCRIPT / nom)
+    return str(DOSSIER_TABLEAUX / nom)
 ANNEE_VALID = "2005"                 
 FACTEUR_J_CM2_H_TO_W_M2 = 1/0.36
 
