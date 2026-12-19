@@ -1,6 +1,7 @@
 # Prévision du GHI à H+1 à Ajaccio — méthodes complémentaires
 
 Travail de ce dossier réalisé par : Alfred Marchon
+
 Vérifications : 
 
 
