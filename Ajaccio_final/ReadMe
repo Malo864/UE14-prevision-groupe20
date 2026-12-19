@@ -17,7 +17,7 @@ Dossier following_instructions
 Ce dossier suit les consignes du sujet proposé par Mr.Voyant. Les différents résultats (tableaux, figures) sont téléchargés automatiquement au lancement du code dans le dossier Resultats/final. 
 Le meilleur modèle testé est l'ELM allié à la méthode du sin/cos pour prendre en compte la variation journalière (nRMSE=19.5%). Avec des temps de calcul similaires, les ELM avec divers hyperparamètres restent dominants en terme d'erreur sur les données de test. Le modèle AR avec p=2 arrive juste après, avec une augmentation significative de nRMSE (+1 point) mais qui s'accompagne aussi d'une baisse du temps de calcul et d'apprentissage. Ces modèles sont satisfaisants dans la mesure où ils battent la smart persistance : l'implantation de ces méthodes de calcul n'est pas dénuée d'intérêt. De plus, pour tous ces modèles, l'usage du modèle de ciel clair est sensible (4 points de mieux pour l'ELM, 6 points pour l'AR(2)...).
 
-![Schéma](../Resultats/final/figures/comparaison_modeles_2007.png)
+![Schéma](../../Resultats/final/figures/comparaison_modeles_2007.png)
 
 
 
