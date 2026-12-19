@@ -1,7 +1,7 @@
 
 Ce github rassemble le travail réalisé par le groupe 20 de l'UE14 (qui simule un bureau d'ingénierie) pour prédire le GHI sur le site d'Ajaccio, à H+1. Ce travail a pour but d'étudier les intérêts économiques de la mise en place d'une telle prédiction pour un Energy Management System (EMS) situé à Ajaccio, et notamment si il vaut mieux l'implémenter soi même ou faire appel à des prestataires extérieurs.
 
-Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et Random Forest RF, dont les résultats seront discutés dans le rapport final.               
+Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et Random Forest RF, dont les résultats seront discutés dans le rapport final. Pour ce faire, on s'est servi du modèle de ciel clair Solis pour concentrer les prédictions sur les variations dues aux phénomènes rapides tels que la présence de nuages, en éliminant les facteurs lents et périodiques tels que l'heure de la journée et la saison.             
 
 
 Ce dossier "Ajaccio_final" contient tous les codes propres utilisés dans le projet de prédiction du GHI à H+1 à Ajaccio. 
@@ -15,6 +15,26 @@ Dossier following_instructions
 ####
 
 Ce dossier suit les consignes du sujet proposé par Mr.Voyant. Les différents résultats (tableaux, figures) sont téléchargés automatiquement au lancement du code dans le dossier Resultats/final. 
+Le meilleur modèle testé est l'ELM allié à la méthode du sin/cos pour prendre en compte la variation journalière (nRMSE=19.5%). Avec des temps de calcul similaires, les ELM avec divers hyperparamètres restent dominants en terme d'erreur sur les données de test. Le modèle AR avec p=2 arrive juste après, avec une augmentation significative de nRMSE (+1 point) mais qui s'accompagne aussi d'une baisse du temps de calcul et d'apprentissage. Ces modèles sont satisfaisants dans la mesure où ils battent la smart persistance : l'implantation de ces méthodes de calcul n'est pas dénuée d'intérêt. De plus, pour tous ces modèles, l'usage du modèle de ciel clair est sensible (4 points de mieux pour l'ELM, 6 points pour l'AR(2)...).
 
+<img src="Resultats/final/figures/comparaison_modeles_2007.png" width="600">
+
+
+
+####
+Dossier new_methods
+####
+
+
+
+
+
+
+
+
+####
+Remarques générales aux deux travaux
+####
+Tout d'abord, on remarque que le modèle de ciel clair optimal séléctionné est très différent entre les deux travaux. 
 
 
