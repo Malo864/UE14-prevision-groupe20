@@ -1,4 +1,6 @@
 
+# Travail final de prédiction à Ajaccio
+
 Ce github rassemble le travail réalisé par le groupe 20 de l'UE14 (qui simule un bureau d'ingénierie) pour prédire le GHI sur le site d'Ajaccio, à H+1. Ce travail a pour but d'étudier les intérêts économiques de la mise en place d'une telle prédiction pour un Energy Management System (EMS) situé à Ajaccio, et notamment si il vaut mieux l'implémenter soi même ou faire appel à des prestataires extérieurs.
 
 Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et Random Forest RF, dont les résultats seront discutés dans le rapport final. Pour ce faire, on s'est servi du modèle de ciel clair Solis pour concentrer les prédictions sur les variations dues aux phénomènes rapides tels que la présence de nuages, en éliminant les facteurs lents et périodiques tels que l'heure de la journée et la saison.             
