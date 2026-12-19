@@ -1,5 +1,10 @@
 # Prévision du GHI à H+1 à Ajaccio — méthodes complémentaires
 
+Travail de ce dossier réalisé par : Alfred Marchon
+Vérifications : 
+
+
+
 **Mines Paris – PSL | UE14 « Terre et société » | Groupe 20**
 
 Ce dossier présente une contribution complémentaire au travail dans following_instructions de prévision horaire du rayonnement solaire global horizontal (GHI). Notre objectif est de comparer quatre familles de modèles — AR, ELM, Gradient Boosting et Random Forest — à l'aide d'un protocole d'apprentissage et d'évaluation commun, reproductible et configurable.
