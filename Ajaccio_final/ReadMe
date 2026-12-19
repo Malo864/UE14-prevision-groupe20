@@ -1,5 +1,10 @@
-Ce dossier contient tous les codes propres utilisés dans le projet de prédiction du GHI à H+1 à Ajaccio. 
 
+Ce github rassemble le travail réalisé par le groupe 20 de l'UE14 (qui simule un bureau d'ingénierie) pour prédire le GHI sur le site d'Ajaccio, à H+1. Ce travail a pour but d'étudier les intérêts économiques de la mise en place d'une telle prédiction pour un Energy Management System (EMS) situé à Ajaccio, et notamment si il vaut mieux l'implémenter soi même ou faire appel à des prestataires extérieurs.
+
+Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et               
+
+
+Ce dossier "Ajaccio_final" contient tous les codes propres utilisés dans le projet de prédiction du GHI à H+1 à Ajaccio. 
 
 Ce travail a été réalisé de deux manières différente pour vérifier et comparer les résultats. Chacun des 2 dossiers 
 "Following_instructions" et "new_methods" constitue donc le code complet permettant l'obtention des résultats avec une des méthode utilisée. 
