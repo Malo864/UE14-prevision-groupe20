@@ -12,7 +12,7 @@ Vérifications par :
 
 Méthodes utilisées : 
 
-
+Approbateur :
 
 **Mines Paris – PSL | UE14 « Terre et société » | Groupe 20**
 
