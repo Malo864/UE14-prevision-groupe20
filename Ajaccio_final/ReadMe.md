@@ -43,16 +43,25 @@ Tout d'abord, on remarque que le modèle de ciel clair optimal séléctionné es
 
 
 Dossier following_instructions :
+
+
 Modèle Solis avec tracés associés, GHI clear sky : Bahr Chahine
+
 Premier code pour AR, persistance, SP et calculs d'erreurs : Malo Belhomme
+
 Optimisation de ce code, des tracés, et ajout de l'ELM : Dylan Gueddoudj
+
 Vérification : 
 
 Dossier new_methods :
+
 Entièreté du code, des figures et du ReadMe : Alfred Marchon
+
 Vérification :
 
 Rédaction du rapport final :
+
+
 Rédaction entière du rapport : Tarik Mesbahi
 
 Gestion du github et premier jet du ReadMe : Malo Belhomme
