@@ -1,15 +1,20 @@
 
 Ce github rassemble le travail réalisé par le groupe 20 de l'UE14 (qui simule un bureau d'ingénierie) pour prédire le GHI sur le site d'Ajaccio, à H+1. Ce travail a pour but d'étudier les intérêts économiques de la mise en place d'une telle prédiction pour un Energy Management System (EMS) situé à Ajaccio, et notamment si il vaut mieux l'implémenter soi même ou faire appel à des prestataires extérieurs.
 
-Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et               
+Pour ce faire, nous disposions uniquement des données d'ensoleillement sur le site de 1998 à 2008, le but était donc de comparer différentes méthodes de prédiction telles que la persistance, la smart persistance SP, le AR(p) et l'ELM et ainsi de trouver la méthode la plus robuste et facile à mettre en place. Le groupe a de plus pris la liberté d'essayer deux modèles additionnels : le gradient boosting GB et Random Forest RF, dont les résultats seront discutés dans le rapport final.               
 
 
 Ce dossier "Ajaccio_final" contient tous les codes propres utilisés dans le projet de prédiction du GHI à H+1 à Ajaccio. 
 
 Ce travail a été réalisé de deux manières différente pour vérifier et comparer les résultats. Chacun des 2 dossiers 
 "Following_instructions" et "new_methods" constitue donc le code complet permettant l'obtention des résultats avec une des méthode utilisée. 
-Chaque dossier est accompagné d'un ReadMe où est indiqué l'usage potentiel de l'IA, les vérificateurs du code et les méthodes utilisées, ainsi
-que comment utiliser le code présenté et ses effets de bords (dossiers où sont sauvegardés les figures, tableaux...)
+Chaque dossier est accompagné d'un ReadMe où est indiqué l'usage potentiel de l'IA, les vérificateurs du code et les méthodes utilisées, ainsi que comment utiliser le code présenté et ses effets de bords (dossiers où sont sauvegardés les figures, tableaux...).
+
+####
+Dossier following_instructions
+####
+
+Ce dossier suit les consignes du sujet proposé par Mr.Voyant. Les différents résultats (tableaux, figures) sont téléchargés automatiquement au lancement du code dans le dossier Resultats/final. 
 
 
 
