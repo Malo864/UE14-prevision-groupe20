@@ -1,8 +1,16 @@
 # Prévision du GHI à H+1 à Ajaccio — méthodes complémentaires
 
+** Usage IA, contributeurs **
+
+Le modèle ?? a été utilisé pour la création du code et la rédaction de ce ReadMe.
+
 Travail de ce dossier réalisé par : Alfred Marchon
 
-Vérifications : 
+** Vérification **
+
+Vérifications par :
+
+Méthodes utilisées : 
 
 
 
