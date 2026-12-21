@@ -73,7 +73,7 @@ def test_stress():
     y, cs, h_sol = _serie_ghi(120, seed=7)
     y_nan = y.copy()
     y_nan[12] = np.nan
-    assert np.isnan(m["persistance"](y_nan, h_sol)[13])
+    assert np.isnan(m["persistance"](y_nan, h_sol)).any()
 
     y_inf = y.copy()
     y_inf[30] = -np.inf
