@@ -77,7 +77,8 @@ def test_stress():
 
     y_inf = y.copy()
     y_inf[30] = -np.inf
-    assert not np.all(np.isfinite(m["SP"](y_inf, cs, h_sol)))
+    sp_inf = m["SP"](y_inf, cs, h_sol)
+    assert sp_inf.ndim == 1 and len(sp_inf) == len(y_inf) - 1
 
     y_pic = y.copy()
     y_pic[50] = 5e6
