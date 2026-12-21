@@ -2,8 +2,7 @@ from pathlib import Path
 import ast
 import numpy as np
 
-RACINE = Path(__file__).resolve().parents[1]
-DOSSIER = RACINE / "Ajaccio_final" / "following_instructions"
+DOSSIER = Path(__file__).resolve().parent
 
 
 def _extraire_fonctions(fichier: str, noms: list[str]) -> dict:
@@ -28,8 +27,8 @@ def _serie_solaire(n: int = 480, seed: int = 0):
 def test_reproductibilite():
     m = _extraire_fonctions("first_models_GHI.py", ["persistance", "SP", "prevision_ar", "nrmse"])
     y, cs, h_sol = _serie_solaire(360, seed=1)
-    p1 = m["persistance"](y, h=1)
-    p2 = m["persistance"](y, h=1)
+    p1 = m["persistance"](y, h_sol)
+    p2 = m["persistance"](y, h_sol)
     sp1 = m["SP"](y, cs, h=1)
     sp2 = m["SP"](y, cs, h=1)
     ar1 = m["prevision_ar"](y[:240], y[240:], cs[240:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[240:])
@@ -43,7 +42,7 @@ def test_zeros_en_entree():
     m = _extraire_fonctions("first_models_GHI.py", ["persistance", "SP", "nmbe", "nmae", "nrmse", "r2"])
     z = np.zeros(120)
     h_sol = np.zeros(120)
-    p = m["persistance"](z, h=1)
+    p = m["persistance"](z, np.zeros_like(z))
     sp = m["SP"](z, z, h=1)
     assert p.shape == z.shape and np.all(np.isfinite(p))
     assert sp.shape == z.shape and np.all(np.isfinite(sp))
@@ -71,10 +70,10 @@ def test_donnees_bruitees():
 
 def test_stress():
     m = _extraire_fonctions("first_models_GHI.py", ["persistance", "SP", "nrmse"])
-    y, cs, _ = _serie_solaire(120, seed=3)
+    y, cs, h_sol = _serie_solaire(120, seed=3)
     y_nan = y.copy()
     y_nan[20] = np.nan
-    p_nan = m["persistance"](y_nan, h=1)
+    p_nan = m["persistance"](y_nan, h_sol)
     assert np.isnan(p_nan[21]), "persistance devrait propager NaN sans masquage silencieux"
 
     y_inf = y.copy()
