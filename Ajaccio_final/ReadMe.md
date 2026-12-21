@@ -53,13 +53,15 @@ Premier code pour AR, persistance, SP et calculs d'erreurs : Malo Belhomme
 
 Optimisation de ce code, des tracés, et ajout de l'ELM : Dylan Gueddoudj
 
-Vérification : 
+Ajout du modèle multiplicatif en comparaison à l'additif pour l'ELM : Tom Vicq
+
+Vérification des codes : Tom Vicq
 
 **Dossier new_methods :**
 
 Entièreté du code, des figures et du ReadMe : Alfred Marchon
 
-Vérification :
+Vérification des codes : Tom Vicq
 
 **Rédaction des rapports :**
 
