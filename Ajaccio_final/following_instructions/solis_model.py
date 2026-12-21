@@ -8,7 +8,7 @@ from pathlib import Path
 # Tous les fichiers produits (figures, résultats) sont écrits dans le dossier du
 # script, quel que soit le répertoire depuis lequel le script est lancé.
 DOSSIER_SCRIPT = Path(__file__).resolve().parent
-DOSSIER_TABLEAUX= Path(__file__).resolve().parent[3] / "Resultats" / "tableaux"
+DOSSIER_TABLEAUX= Path(__file__).resolve().parents[3] / "Resultats" / "tableaux"
 FICHIER_MESURE = DOSSIER_SCRIPT / "GLO_ajaccio.txt"
 FICHIER_SORTIE_CSV = DOSSIER_SCRIPT / "G_clearsky_h.csv"
 FICHIER_SORTIE_NPZ = DOSSIER_SCRIPT / "G_clearsky_h.npz"
