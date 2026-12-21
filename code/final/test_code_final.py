@@ -2,8 +2,7 @@ from pathlib import Path
 import ast
 import numpy as np
 
-RACINE = Path(__file__).resolve().parents[1]
-DOSSIER = RACINE / "code" / "final"
+DOSSIER = Path(__file__).resolve().parent
 
 
 def _extraire_socle():
@@ -29,8 +28,8 @@ def _serie_ghi(n: int = 480, seed: int = 0):
 def test_reproductibilite():
     m = _extraire_socle()
     y, cs, h_sol = _serie_ghi(360, seed=5)
-    p1 = m["persistance"](y, h=1)
-    p2 = m["persistance"](y, h=1)
+    p1 = m["persistance"](y, h_sol)
+    p2 = m["persistance"](y, h_sol)
     sp1 = m["SP"](y, cs, h=1)
     sp2 = m["SP"](y, cs, h=1)
     ar1 = m["prevision_ar"](y[:240], y[240:], cs[240:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[240:])
@@ -43,7 +42,7 @@ def test_reproductibilite():
 def test_zeros_en_entree():
     m = _extraire_socle()
     z = np.zeros(120)
-    assert np.all(np.isfinite(m["persistance"](z, h=1)))
+    assert np.all(np.isfinite(m["persistance"](z, np.zeros_like(z))))
     assert np.all(np.isfinite(m["SP"](z, z, h=1)))
     for fn in ("nmbe", "nmae", "nrmse"):
         assert np.isfinite(m[fn](z, z))
@@ -68,10 +67,10 @@ def test_donnees_bruitees():
 
 def test_stress():
     m = _extraire_socle()
-    y, cs, _ = _serie_ghi(120, seed=7)
+    y, cs, h_sol = _serie_ghi(120, seed=7)
     y_nan = y.copy()
     y_nan[12] = np.nan
-    assert np.isnan(m["persistance"](y_nan, h=1)[13])
+    assert np.isnan(m["persistance"](y_nan, h_sol)[13])
 
     y_inf = y.copy()
     y_inf[30] = -np.inf
