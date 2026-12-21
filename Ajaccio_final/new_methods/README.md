@@ -8,11 +8,11 @@ Travail de ce dossier réalisé par : Alfred Marchon
 
 **Vérification**
 
-Vérifications par :
+Vérifications par : Tom Vicq
 
 Méthodes utilisées : 
 
-Approbateur :
+Approbateur : Dylan Gueddoudj
 
 **Mines Paris – PSL | UE14 « Terre et société » | Groupe 20**
 
