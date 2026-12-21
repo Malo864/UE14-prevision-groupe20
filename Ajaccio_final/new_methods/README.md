@@ -2,7 +2,7 @@
 
 **Usage IA, contributeurs**
 
-Le modèle ?? a été utilisé pour la création du code et la rédaction de ce ReadMe.
+Le modèle Claude a été utilisé pour la création du code et la rédaction de ce ReadMe.
 
 Travail de ce dossier réalisé par : Alfred Marchon
 
