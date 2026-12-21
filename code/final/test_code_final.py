@@ -30,8 +30,8 @@ def test_reproductibilite():
     y, cs, h_sol = _serie_ghi(360, seed=5)
     p1 = m["persistance"](y, h_sol)
     p2 = m["persistance"](y, h_sol)
-    sp1 = m["SP"](y, cs, h=1)
-    sp2 = m["SP"](y, cs, h=1)
+    sp1 = m["SP"](y, cs, h_sol)
+    sp2 = m["SP"](y, cs, h_sol)
     ar1 = m["prevision_ar"](y[:240], y[240:], cs[240:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[240:])
     ar2 = m["prevision_ar"](y[:240], y[240:], cs[240:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[240:])
     assert np.array_equal(p1, p2)
@@ -43,7 +43,7 @@ def test_zeros_en_entree():
     m = _extraire_socle()
     z = np.zeros(120)
     assert np.all(np.isfinite(m["persistance"](z, np.zeros_like(z))))
-    assert np.all(np.isfinite(m["SP"](z, z, h=1)))
+    assert np.all(np.isfinite(m["SP"](z, z, h_sol)))
     for fn in ("nmbe", "nmae", "nrmse"):
         assert np.isfinite(m[fn](z, z))
 
@@ -74,7 +74,7 @@ def test_stress():
 
     y_inf = y.copy()
     y_inf[30] = -np.inf
-    assert not np.all(np.isfinite(m["SP"](y_inf, cs, h=1)))
+    assert not np.all(np.isfinite(m["SP"](y_inf, cs, h_sol)))
 
     y_pic = y.copy()
     y_pic[50] = 5e6
