@@ -89,11 +89,13 @@ def test_derive():
     m = _extraire_socle()
     y_2006, cs, h_sol = _serie_ghi(480, seed=8)
     pred_2006 = m["prevision_ar"](y_2006[:300], y_2006[300:], cs[300:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[300:])
-    rmse_2006 = m["nrmse"](y_2006[300:], pred_2006)
+    y_2006_ref = y_2006[300:][-len(pred_2006):]
+    rmse_2006 = m["nrmse"](y_2006_ref, pred_2006)
 
     y_2007 = np.maximum(0.0, y_2006 * 0.55 + 140.0)
     pred_2007 = m["prevision_ar"](y_2007[:300], y_2007[300:], cs[300:], p=2, avg=1, rules="clip", h_sol_to_pred=h_sol[300:])
-    rmse_2007 = m["nrmse"](y_2007[300:], pred_2007)
+    y_2007_ref = y_2007[300:][-len(pred_2007):]
+    rmse_2007 = m["nrmse"](y_2007_ref, pred_2007)
     assert np.isfinite(rmse_2006) and np.isfinite(rmse_2007)
     assert rmse_2007 > rmse_2006 * 1.15
 
