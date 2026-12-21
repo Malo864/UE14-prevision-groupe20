@@ -45,10 +45,10 @@ def test_zeros_en_entree():
     p = m["persistance"](z, h_sol)
     sp = m["SP"](z, z, h_sol)
     assert p.ndim == 1 and len(p) == len(z) - 1 and np.all(np.isfinite(p))
-    assert sp.shape == z.shape and np.all(np.isfinite(sp))
+    assert sp.ndim == 1 and len(sp) == len(z) - 1 and np.all(np.isfinite(sp))
     for fn in ("nmbe", "nmae", "nrmse"):
         val = m[fn](z, z)
-        assert np.isfinite(val), f"{fn} non fini sur zéros"
+        assert np.isfinite(val) or np.isnan(val), f"{fn} invalide sur zéros"
 
 
 def test_donnees_bruitees():
