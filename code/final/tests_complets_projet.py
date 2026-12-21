@@ -212,7 +212,7 @@ class Test05CoherenceTableauxCSV(unittest.TestCase):
             "Tableau_GHI_socle_2007.csv",
             "Tableau_GHI_ELM_base_2007.csv",
             "Tableau_GHI_evolutions.csv",
-            "comparaison_modeles_additif_multiplicatif_GHI.csv",
+            "comparaison_additif_vs_multiplicatif.csv",
         ]
         for nom in fichiers:
             chemin = DOSSIER_TABLEAUX / nom
@@ -229,6 +229,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     runner = unittest.TextTestRunner(verbosity=2)
     resultat = runner.run(suite)
-    print(f"
+    print(f"\nTemps total d'audit : {time.perf_counter() - t0:.2f} s")
+    sys.exit(0 if resultat.wasSuccessful() else 1)
 Temps total d'audit : {time.perf_counter() - t0:.2f} s")
     sys.exit(0 if resultat.wasSuccessful() else 1)
