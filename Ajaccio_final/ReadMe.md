@@ -69,7 +69,7 @@ Vérification des codes : Tom Vicq
 
 Rédaction entière du rapport final : Tarik Mesbahi
 
-Gestion du github et premier jet du ReadMe : Malo Belhomme
+Gestion du github et rédaction du ReadMe : Malo Belhomme
 
 
 
