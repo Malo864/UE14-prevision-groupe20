@@ -10,7 +10,7 @@ Travail de ce dossier réalisé par : Alfred Marchon
 
 Vérifications par : Tom Vicq
 
-Méthodes utilisées : 
+Méthodes utilisées : Les scripts et notebooks annexes de ce dossier (`modeleAR_annexe.py`, `modeleELM_annexe.py`, `modeleGB_annexe.py`, `modeleRF_annexe.py`) sont contrôlés par extraction AST de la classe `ELM` et des utilitaires associés (`nrmse`, `reconstruction`, `contraintes`) sur des jeux `(X, y)` synthétiques. Le protocole couvre la **reproductibilité** (`fit`/`predict` à graine fixée), le comportement sur **zéros en entrée** (sortie finie et cohérente), la robustesse aux **données bruitées** (hausse du `nrmse` lorsque $\sigma$ augmente), les **tests de stress** (propagation de `NaN` sans masquage amont et tenue sur valeurs extrêmes) et la **dérive** (dégradation mesurée entre jeu de référence et jeu décalé en variance/moyenne).
 
 Approbateur : Dylan Gueddoudj
 

@@ -29,8 +29,9 @@ Le meilleur modèle testé est l'ELM allié à la méthode du sin/cos pour prend
 
 Dans ce dossier, on s'éloigne légèrement des instructions du sujet : on implémente des données de validation croisées avec celles d'apprentissage, une nouvelle calibration du Solis et deux nouvelles méthodes de prédiction. On observe de même parmi les premiers modèles que l'ELM est le modèle le plus performant devant l'AR. De plus, les deux modèles additionnels testés (GB et RF) sont plus performants de près de 0.5 points, mais bien plus lents à entrainer et prédire. Plus de détails sont disponibles sur le ReadMe de ce dossier.
 
+## Protocole de tests et de validation
 
-
+Les scripts de `Ajaccio_final/` sont vérifiés via des suites de tests Python (compatibles `pytest` et exécution directe) organisées par sous-dossier (`following_instructions/` et `new_methods/`), en complément de la vérification de `code/final/`. Afin d'éviter l'exécution involontaire des blocs de niveau module ou des chargements lourds (`GLO_ajaccio.txt`), les tests s'appuient sur l'analyse syntaxique (`ast`) pour extraire et isoler les fonctions ou classes cibles. Cinq axes sont systématiquement contrôlés : **reproductibilité** (graines fixes et égalité numérique stricte entre exécutions), **zéros en entrée** (absence de plantage ou de valeurs non finies sur des séries/matrices nulles), **données bruitées** (ajout de bruit gaussien d'amplitude croissante $\sigma$ et suivi de la dégradation de l'erreur), **tests de stress** (injection de `NaN`, `±inf` et pics extrêmes *sans* nettoyage préalable afin d'observer la propagation réelle) et **dérive** (comparaison des métriques d'erreur et de biais entre une référence et une série décalée en amplitude/biais).
 
 
 
