@@ -229,6 +229,6 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     runner = unittest.TextTestRunner(verbosity=2)
     resultat = runner.run(suite)
-    print(f"
+    print(f"\nTemps total d'audit : {time.perf_counter() - t0:.2f} s")
 Temps total d'audit : {time.perf_counter() - t0:.2f} s")
     sys.exit(0 if resultat.wasSuccessful() else 1)
