@@ -231,5 +231,3 @@ if __name__ == "__main__":
     resultat = runner.run(suite)
     print(f"\nTemps total d'audit : {time.perf_counter() - t0:.2f} s")
     sys.exit(0 if resultat.wasSuccessful() else 1)
-Temps total d'audit : {time.perf_counter() - t0:.2f} s")
-    sys.exit(0 if resultat.wasSuccessful() else 1)
