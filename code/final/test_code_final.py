@@ -42,7 +42,9 @@ def test_reproductibilite():
 def test_zeros_en_entree():
     m = _extraire_socle()
     z = np.zeros(120)
-    assert np.all(np.isfinite(m["persistance"](z, np.zeros_like(z))))
+    h_sol = np.zeros(120)
+    p = m["persistance"](z, h_sol)
+    assert p.ndim == 1 and len(p) == len(z) - 1 and np.all(np.isfinite(p))
     assert np.all(np.isfinite(m["SP"](z, z, h_sol)))
     for fn in ("nmbe", "nmae", "nrmse"):
         assert np.isfinite(m[fn](z, z))
