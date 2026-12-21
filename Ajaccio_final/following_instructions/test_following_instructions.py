@@ -42,9 +42,9 @@ def test_zeros_en_entree():
     m = _extraire_fonctions("first_models_GHI.py", ["persistance", "SP", "nmbe", "nmae", "nrmse", "r2"])
     z = np.zeros(120)
     h_sol = np.zeros(120)
-    p = m["persistance"](z, np.zeros_like(z))
-    sp = m["SP"](z, z, np.zeros_like(z))
-    assert p.shape == z.shape and np.all(np.isfinite(p))
+    p = m["persistance"](z, h_sol)
+    sp = m["SP"](z, z, h_sol)
+    assert p.ndim == 1 and len(p) == len(z) - 1 and np.all(np.isfinite(p))
     assert sp.shape == z.shape and np.all(np.isfinite(sp))
     for fn in ("nmbe", "nmae", "nrmse"):
         val = m[fn](z, z)
